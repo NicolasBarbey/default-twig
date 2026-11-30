@@ -178,6 +178,9 @@
                 {{ '%count% terms without results'|trans({'%count%': data.searchesWithoutResults}) }}
             </a>
         </div>
+        {% if data.searchLogOff %}
+            <p class="small text-muted px-3 pt-2 mb-0" data-testid="dashboard-searches-collection-off">{{ 'The search log is turned off: no new search is recorded.'|trans }}</p>
+        {% endif %}
         <ul class="list-group list-group-flush small">
             {% for searched in data.topSearchedTerms %}
                 <li class="list-group-item d-flex align-items-center justify-content-between gap-2" data-testid="dashboard-searched-term">

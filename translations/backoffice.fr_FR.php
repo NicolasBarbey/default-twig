@@ -4455,4 +4455,5 @@ return [
     'The search log is turned off: no new search is recorded. The figures below come from the searches recorded before.' => 'Le journal de recherche est désactivé : aucune nouvelle recherche n\'est enregistrée. Les chiffres ci-dessous viennent des recherches enregistrées auparavant.',
     'The search log is turned off: no search is recorded. Turn it on in the configuration variables (search_log_enabled) to fill this screen.' => 'Le journal de recherche est désactivé : aucune recherche n\'est enregistrée. Activez-le dans les variables de configuration (search_log_enabled) pour alimenter cet écran.',
     'Trend' => 'Tendance',
+    'The search log is turned off: no new search is recorded.' => 'Le journal de recherche est désactivé : aucune nouvelle recherche n\'est enregistrée.',
 ];

@@ -207,6 +207,7 @@ final readonly class DashboardStatsProvider
             showSearches: null !== $searchSummary,
             topSearchedTerms: $searchSummary['terms'] ?? [],
             searchesWithoutResults: $searchSummary['withoutResults'] ?? 0,
+            searchLogOff: $searchSummary['collectionOff'] ?? false,
         );
     }
 
@@ -215,7 +216,7 @@ final readonly class DashboardStatsProvider
      * the permission, on a core without the search log, or when the log cannot be read (a base
      * not yet updated), so that the home page never fails for it.
      *
-     * @return array{terms: list<array{term: string, language: string, searches: int}>, withoutResults: int}|null
+     * @return array{terms: list<array{term: string, language: string, searches: int}>, withoutResults: int, collectionOff: bool}|null
      */
     private function searchSummary(): ?array
     {

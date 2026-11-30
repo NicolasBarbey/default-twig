@@ -55,6 +55,7 @@ final readonly class DashboardData
         public bool $showSearches = false,
         public array $topSearchedTerms = [],
         public int $searchesWithoutResults = 0,
+        public bool $searchLogOff = false,
     ) {
     }
 }

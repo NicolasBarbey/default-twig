@@ -142,7 +142,7 @@ final readonly class SearchLogScreens
      * The five top terms and the terms still without results over the same seven days as the
      * screens the card leads to, counted the way those screens count them.
      *
-     * @return array{terms: list<array{term: string, language: string, searches: int}>, withoutResults: int}
+     * @return array{terms: list<array{term: string, language: string, searches: int}>, withoutResults: int, collectionOff: bool}
      */
     public function dashboardSummary(): array
     {
@@ -163,6 +163,7 @@ final readonly class SearchLogScreens
                 'searches' => $term->searches,
             ], $statistics->terms($filters->forCore(), SearchLogTermOrder::Searches, true, 1, self::DASHBOARD_TERMS)->items),
             'withoutResults' => $statistics->termsWithoutResults($filters->forCore(), 1, 1)->total,
+            'collectionOff' => !(new SearchLogSettings())->enabled(),
         ];
     }
 
@@ -175,7 +176,8 @@ final readonly class SearchLogScreens
 
         $languages = $this->languages();
         $statistics = new SearchLogStatistics();
-        $order = SearchLogTermOrder::from($filters->sort->field);
+        $trendAvailable = $this->trendAvailable($filters);
+        $order = $trendAvailable || 'trend' !== $filters->sort->field ? SearchLogTermOrder::from($filters->sort->field) : SearchLogTermOrder::Searches;
         $descending = 'desc' === $filters->sort->direction;
         $pageNumber = 1;
 
@@ -190,8 +192,8 @@ final readonly class SearchLogScreens
                     (string) $term->averageResults,
                     (string) $term->conversions,
                     (string) $term->conversionRate,
-                    (string) $term->previousSearches,
-                    (string) ($term->searches - $term->previousSearches),
+                    $trendAvailable ? (string) $term->previousSearches : '',
+                    $trendAvailable ? (string) ($term->searches - $term->previousSearches) : '',
                 ]);
             }
         } while ($pageNumber++ < $page->pageCount());

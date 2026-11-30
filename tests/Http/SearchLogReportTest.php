@@ -216,6 +216,8 @@ final class SearchLogReportTest extends WebIntegrationTestCase
 
         ConfigQuery::write('search_log_enabled', '0');
 
+        self::assertCount(1, $this->page('/admin/home')->filter('[data-testid="dashboard-searches-collection-off"]'), 'The card says the log is off too.');
+
         $crawler = $this->page(self::WITHOUT_RESULTS_URL.'?'.self::EMPTY_PERIOD);
         self::assertCount(1, $crawler->filter('[data-testid="report-search-empty-collection_off"]'));
 
@@ -295,6 +297,11 @@ final class SearchLogReportTest extends WebIntegrationTestCase
         self::assertSame([''], $this->column($crawler, 'search-terms', 'trend'));
         self::assertCount(0, $crawler->filter('[data-testid="datatable-search-terms-sort-trend"]'), 'A trend that is not shown is not offered as a sort.');
 
+        $export = $this->export(self::TERMS_URL.'/export?period=30days&term=b243');
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(2, $export, implode("\n", $export));
+        self::assertStringEndsWith(',,', $export[1], 'The export leaves the previous searches and the trend empty too.');
+
         $crawler = $this->page(self::TERMS_URL.'?period=7days&term=b243');
         self::assertCount(0, $crawler->filter('[data-testid="report-search-trend-unavailable"]'));
         self::assertSame(['+1'], $this->column($crawler, 'search-terms', 'trend'));
@@ -318,6 +325,19 @@ final class SearchLogReportTest extends WebIntegrationTestCase
         self::assertSame(1, preg_match('/^(\d+)\b/', $text, $match), $text);
 
         return (int) $match[1];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function export(string $url): array
+    {
+        ob_start();
+        $this->client->request('GET', $url);
+
+        $output = (string) ob_get_clean();
+
+        return array_values(array_filter(explode("\n", $output.$this->client->getInternalResponse()->getContent())));
     }
 
     private function page(string $url): Crawler
