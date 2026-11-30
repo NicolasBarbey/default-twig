@@ -43,6 +43,8 @@ final class SearchLogReportTest extends WebIntegrationTestCase
 
     private ?string $enabledBefore = null;
 
+    private ?string $retentionBefore = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -68,6 +70,8 @@ final class SearchLogReportTest extends WebIntegrationTestCase
         $this->languageId = (int) LangQuery::create()->findOneByByDefault(1)?->getId();
         $this->enabledBefore = ConfigQuery::read('search_log_enabled');
         ConfigQuery::write('search_log_enabled', '1');
+        $this->retentionBefore = ConfigQuery::read('search_log_retention_days');
+        ConfigQuery::write('search_log_retention_days', '3650');
     }
 
     protected function tearDown(): void
@@ -76,6 +80,7 @@ final class SearchLogReportTest extends WebIntegrationTestCase
 
         if (isset($this->injector)) {
             ConfigQuery::write('search_log_enabled', $this->enabledBefore ?? '1');
+            ConfigQuery::write('search_log_retention_days', $this->retentionBefore ?? '90');
             $this->getService(EventDispatcherInterface::class)->removeSubscriber($this->injector);
             $this->injector->clear();
         }
@@ -245,18 +250,54 @@ final class SearchLogReportTest extends WebIntegrationTestCase
         self::assertStringStartsWith("'=b243cmd,", $lines[1]);
     }
 
-    public function testTheDashboardShowsTheTopTermsAndTheSearchesWithoutResultsOfTheWeek(): void
+    public function testTheDashboardCountsTheTermsTheScreenListsOverTheSameSevenDays(): void
     {
-        $this->row('b243recent', 0, (new \DateTimeImmutable('-1 day'))->format('Y-m-d H:i:s'));
+        $before = $this->dashboardCount();
+        $yesterday = (new \DateTimeImmutable('-1 day'))->format('Y-m-d H:i:s');
+        $eightDaysAgo = (new \DateTimeImmutable('-8 days'))->setTime(12, 0)->format('Y-m-d H:i:s');
+
+        foreach (range(1, 20) as $hour) {
+            $this->row('b243recent', 3, (new \DateTimeImmutable('-1 day'))->setTime($hour, 0)->format('Y-m-d H:i:s'));
+            $this->row('b243old', 3, (new \DateTimeImmutable('-8 days'))->setTime($hour, 0)->format('Y-m-d H:i:s'));
+        }
+        $this->row('b243vain', 0, $yesterday);
+        $this->row('b243vain', 0, $yesterday);
+        $this->row('b243found', 0, (new \DateTimeImmutable('-2 days'))->format('Y-m-d H:i:s'));
+        $this->row('b243found', 4, $yesterday);
+        $this->row('b243longago', 0, $eightDaysAgo);
 
         $crawler = $this->page('/admin/home');
+        $terms = $crawler->filter('[data-testid="dashboard-searches"] [data-testid="dashboard-searched-term"]')->each(static fn (Crawler $item): string => $item->text());
 
-        $card = $crawler->filter('[data-testid="dashboard-searches"]');
-        self::assertCount(1, $card);
-        self::assertGreaterThanOrEqual(1, $card->filter('[data-testid="dashboard-searched-term"]')->count());
-        self::assertLessThanOrEqual(5, $card->filter('[data-testid="dashboard-searched-term"]')->count());
-        self::assertMatchesRegularExpression('/^[1-9]\d*\b/', trim($card->filter('[data-testid="dashboard-searches-without-results"]')->text()));
+        self::assertStringContainsString('b243recent', $terms[0]);
+        self::assertSame([], array_filter($terms, static fn (string $term): bool => str_contains($term, 'b243old')), 'A search of eight days ago is out of the card.');
+        self::assertSame($before + 1, $this->dashboardCount(), 'Only b243vain is still without results this week: two searches make one term, a term found since and a search of eight days ago do not count.');
         self::assertCount(1, $crawler->filter('[data-testid="bo-nav-search-terms"]'));
+    }
+
+    public function testAPageBeyondTheLastShowsTheLastPage(): void
+    {
+        $this->row('b243lamp', 4, '2025-03-02 10:00:00');
+
+        $crawler = $this->page(self::TERMS_URL.'?'.self::PERIOD.'&term=b243&page=99');
+
+        self::assertSame(['b243lamp'], $this->column($crawler, 'search-terms', 'term'));
+    }
+
+    public function testNoTrendIsShownWhenThePreviousPeriodGoesBeyondTheRetention(): void
+    {
+        ConfigQuery::write('search_log_retention_days', '30');
+        $this->row('b243lamp', 4, (new \DateTimeImmutable('-2 days'))->format('Y-m-d H:i:s'));
+
+        $crawler = $this->page(self::TERMS_URL.'?period=30days&term=b243&order=trend&direction=desc');
+
+        self::assertCount(1, $crawler->filter('[data-testid="report-search-trend-unavailable"]'));
+        self::assertSame([''], $this->column($crawler, 'search-terms', 'trend'));
+        self::assertCount(0, $crawler->filter('[data-testid="datatable-search-terms-sort-trend"]'), 'A trend that is not shown is not offered as a sort.');
+
+        $crawler = $this->page(self::TERMS_URL.'?period=7days&term=b243');
+        self::assertCount(0, $crawler->filter('[data-testid="report-search-trend-unavailable"]'));
+        self::assertSame(['+1'], $this->column($crawler, 'search-terms', 'trend'));
     }
 
     private function row(string $term, int $results, string $createdAt, bool $converted = false): void
@@ -269,6 +310,14 @@ final class SearchLogReportTest extends WebIntegrationTestCase
             ->setConverted($converted ? 1 : 0)
             ->setCreatedAt(new \DateTime($createdAt))
             ->save($this->getPropelConnection());
+    }
+
+    private function dashboardCount(): int
+    {
+        $text = trim($this->page('/admin/home')->filter('[data-testid="dashboard-searches-without-results"]')->text());
+        self::assertSame(1, preg_match('/^(\d+)\b/', $text, $match), $text);
+
+        return (int) $match[1];
     }
 
     private function page(string $url): Crawler

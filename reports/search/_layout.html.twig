@@ -77,7 +77,7 @@
                 </div>
             </form>
 
-            <div class="bo-tab-bar mb-3">
+            <div class="bo-tab-bar mb-3" data-controller="bo-tab-overflow" data-bo-tab-overflow-more-label-value="{{ 'More'|trans }}">
                 <ul class="nav nav-tabs" data-testid="report-search-tabs">
                     {% for tab in tabs %}
                         <li class="nav-item">
@@ -102,7 +102,7 @@
                             <p class="mb-0">{{ 'The search log is turned off: no search is recorded. Turn it on in the configuration variables (search_log_enabled) to fill this screen.'|trans }}</p>
                         {% elseif empty_state == 'no_search_without_results' %}
                             <i class="bi bi-check-circle fs-3 d-block mb-2" aria-hidden="true"></i>
-                            <p class="mb-0">{{ 'Every search of the period found at least one result.'|trans }}</p>
+                            <p class="mb-0">{{ 'No term of the period is still without results.'|trans }}</p>
                         {% else %}
                             <i class="bi bi-search fs-3 d-block mb-2" aria-hidden="true"></i>
                             <p class="mb-0">{{ 'No search was recorded over this period.'|trans }}</p>

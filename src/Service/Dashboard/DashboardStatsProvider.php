@@ -31,6 +31,7 @@ use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
 use BackOfficeDefaultTwigBundle\Service\Publication\ContentPublicationSupport;
 use BackOfficeDefaultTwigBundle\Service\Publication\PublicationStateFilter;
 use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogContext;
+use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogScreens;
 use BackOfficeDefaultTwigBundle\Service\Subscription\SubscriptionSupport;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Psr\Clock\ClockInterface;
@@ -92,6 +93,7 @@ final readonly class DashboardStatsProvider
         private StockSettings $stockSettings,
         private SubscriptionSupport $subscriptionSupport,
         private SubscriptionRepository $subscriptions,
+        private SearchLogScreens $searchLogScreens,
     ) {
     }
 
@@ -209,10 +211,11 @@ final readonly class DashboardStatsProvider
     }
 
     /**
-     * The five top terms and the searches without results of the last seven days, whatever the
-     * period of the dashboard: null without the permission or on a core without the search log.
+     * The search card of the last seven days, whatever the period of the dashboard: null without
+     * the permission, on a core without the search log, or when the log cannot be read (a base
+     * not yet updated), so that the home page never fails for it.
      *
-     * @return array{terms: list<array{term: string, searches: int}>, withoutResults: int}|null
+     * @return array{terms: list<array{term: string, language: string, searches: int}>, withoutResults: int}|null
      */
     private function searchSummary(): ?array
     {
@@ -220,15 +223,11 @@ final readonly class DashboardStatsProvider
             return null;
         }
 
-        $summary = (new \Thelia\Domain\Search\Log\Statistics\SearchLogStatistics())->summary();
-
-        return [
-            'terms' => array_map(
-                static fn (\Thelia\Domain\Search\Log\Statistics\SearchedTerm $term): array => ['term' => $term->term, 'searches' => $term->searches],
-                $summary->topTerms,
-            ),
-            'withoutResults' => $summary->searchesWithoutResults,
-        ];
+        try {
+            return $this->searchLogScreens->dashboardSummary();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     private function canView(string $resource): bool

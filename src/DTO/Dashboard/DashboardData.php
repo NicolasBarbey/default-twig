@@ -29,7 +29,7 @@ final readonly class DashboardData
      * @param list<ProductSaleElements>                                                          $lowStockProducts
      * @param list<array{label: string, count: int, href: ?string, icon: string, level: string}> $alerts
      * @param list<array{value: string, label: string, active: bool, url: string}>               $periodOptions
-     * @param list<array{term: string, searches: int}>                                           $topSearchedTerms
+     * @param list<array{term: string, language: string, searches: int}>                         $topSearchedTerms
      */
     public function __construct(
         public DateRange $range,

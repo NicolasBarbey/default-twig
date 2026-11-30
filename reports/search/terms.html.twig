@@ -11,7 +11,7 @@
             column('searches', 'Searches'|trans, 'end', 'searches'),
             column('average_results', 'Average results'|trans, 'end', 'average_results', hideBelow: 'md'),
             column('conversion_rate', 'Added to cart'|trans, 'end', 'conversion_rate'),
-            column('trend', 'Trend'|trans, 'end', 'trend', hideBelow: 'sm'),
+            column('trend', 'Trend'|trans, 'end', trend_available ? 'trend' : null, hideBelow: 'sm'),
         ],
         rows: rows,
         emptyMessage: 'No search was recorded over this period.'|trans,
@@ -20,7 +20,10 @@
         sortKeepParams: keep_params,
     }) }}
 
-    <p class="text-muted small mt-2">{{ 'Added to cart: share of the searches followed by an addition to the cart. Trend: searches of the period minus those of the previous period of the same length.'|trans }}</p>
+    <p class="text-muted small mt-2">{{ 'Added to cart: share of the searches followed by an addition to the cart. Trend: searches of the period minus those of the previous period of the same length. A term not searched over the period is not listed.'|trans }}</p>
+    {% if not trend_available %}
+        <p class="text-muted small" data-testid="report-search-trend-unavailable">{{ 'No trend: the previous period goes back further than the search log keeps its searches.'|trans }}</p>
+    {% endif %}
 
     {% if last_page > 1 %}
         {{ component('BoPagination', {

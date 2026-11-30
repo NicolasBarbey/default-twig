@@ -14,9 +14,11 @@ declare(strict_types=1);
 
 namespace BackOfficeDefaultTwigBundle\Service\SearchLog;
 
+use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
 use BackOfficeDefaultTwigBundle\DTO\SearchLog\SearchLogFilters;
 use BackOfficeDefaultTwigBundle\Service\Dashboard\PeriodOptions;
 use BackOfficeDefaultTwigBundle\Service\Export\SpreadsheetCsv;
+use BackOfficeDefaultTwigBundle\UiComponents\DataTable\ListSort;
 use BackOfficeDefaultTwigBundle\UiComponents\DataTable\RowAction;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -44,7 +46,8 @@ final readonly class SearchLogScreens
 
     private const SYNONYMS_ROUTE = 'admin.configuration.search_synonyms.default';
     private const REDIRECTS_ROUTE = 'admin.configuration.search_redirects.default';
-    private const EXPORT_BATCH = 1000;
+    private const EXPORT_BATCH = 10000;
+    private const DASHBOARD_TERMS = 5;
 
     public function __construct(
         private PeriodOptions $periodOptions,
@@ -63,12 +66,16 @@ final readonly class SearchLogScreens
      */
     public function terms(SearchLogFilters $filters, string $locale): array
     {
-        $page = (new SearchLogStatistics())->terms(
-            $filters->forCore(),
-            SearchLogTermOrder::from($filters->sort->field),
-            'desc' === $filters->sort->direction,
-            $filters->page,
-        );
+        $statistics = new SearchLogStatistics();
+        $trendAvailable = $this->trendAvailable($filters);
+        $order = $trendAvailable || 'trend' !== $filters->sort->field ? SearchLogTermOrder::from($filters->sort->field) : SearchLogTermOrder::Searches;
+        $descending = 'desc' === $filters->sort->direction;
+        $page = $statistics->terms($filters->forCore(), $order, $descending, $filters->page);
+
+        if ([] === $page->items && $page->total > 0) {
+            $page = $statistics->terms($filters->forCore(), $order, $descending, $page->pageCount());
+        }
+
         $languages = $this->languages();
         $decimal = new \NumberFormatter($locale, \NumberFormatter::DECIMAL);
         $decimal->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 2);
@@ -81,10 +88,10 @@ final readonly class SearchLogScreens
             'searches' => (string) $term->searches,
             'average_results' => (string) $decimal->format($term->averageResults),
             'conversion_rate' => (string) $percent->format($term->conversionRate),
-            'trend' => self::signed($term->searches - $term->previousSearches),
+            'trend' => $trendAvailable ? self::signed($term->searches - $term->previousSearches) : '',
         ], $page->items);
 
-        return $this->screen(
+        return ['trend_available' => $trendAvailable] + $this->screen(
             self::ROUTE_TERMS,
             self::ROUTE_TERMS_EXPORT,
             $filters,
@@ -101,7 +108,13 @@ final readonly class SearchLogScreens
      */
     public function termsWithoutResults(SearchLogFilters $filters, string $locale): array
     {
-        $page = (new SearchLogStatistics())->termsWithoutResults($filters->forCore(), $filters->page);
+        $statistics = new SearchLogStatistics();
+        $page = $statistics->termsWithoutResults($filters->forCore(), $filters->page);
+
+        if ([] === $page->items && $page->total > 0) {
+            $page = $statistics->termsWithoutResults($filters->forCore(), $page->pageCount());
+        }
+
         $languages = $this->languages();
         $dates = new \IntlDateFormatter($locale, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT);
 
@@ -123,6 +136,34 @@ final readonly class SearchLogScreens
             $page->pageCount(),
             0 === $page->total ? $this->emptyState($filters, true) : null,
         );
+    }
+
+    /**
+     * The five top terms and the terms still without results over the same seven days as the
+     * screens the card leads to, counted the way those screens count them.
+     *
+     * @return array{terms: list<array{term: string, language: string, searches: int}>, withoutResults: int}
+     */
+    public function dashboardSummary(): array
+    {
+        $filters = new SearchLogFilters(
+            DateRange::fromPreset(DateRange::PRESET_SEVEN_DAYS),
+            null,
+            '',
+            new ListSort(SearchLogFilters::DEFAULT_SORT, 'desc'),
+            1,
+        );
+        $statistics = new SearchLogStatistics();
+        $languages = $this->languages();
+
+        return [
+            'terms' => array_map(static fn (SearchedTerm $term): array => [
+                'term' => $term->term,
+                'language' => $languages[$term->langId]['title'] ?? '',
+                'searches' => $term->searches,
+            ], $statistics->terms($filters->forCore(), SearchLogTermOrder::Searches, true, 1, self::DASHBOARD_TERMS)->items),
+            'withoutResults' => $statistics->termsWithoutResults($filters->forCore(), 1, 1)->total,
+        ];
     }
 
     /**
@@ -236,6 +277,18 @@ final readonly class SearchLogScreens
         }
 
         return self::EMPTY_NO_SEARCH;
+    }
+
+    /**
+     * The log keeps its rows a limited number of days: past that, the previous period reads as
+     * empty and every term would show a rise it never had.
+     */
+    private function trendAvailable(SearchLogFilters $filters): bool
+    {
+        $previousStart = $filters->forCore()->previousPeriodStart();
+        $oldestKept = new \DateTimeImmutable(\sprintf('-%d days', (new SearchLogSettings())->retentionDays()));
+
+        return $previousStart >= $oldestKept;
     }
 
     /**

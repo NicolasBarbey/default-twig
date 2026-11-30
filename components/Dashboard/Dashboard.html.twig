@@ -175,13 +175,13 @@
         <div class="card-header bg-body-tertiary d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 class="h6 mb-0"><i class="bi bi-search me-2 text-primary" aria-hidden="true"></i>{{ 'Searches of the last 7 days'|trans }}</h2>
             <a href="{{ path('admin.reports.search.without_results', { period: '7days' }) }}" class="small text-decoration-none" data-testid="dashboard-searches-without-results">
-                {{ '%count% searches without results'|trans({'%count%': data.searchesWithoutResults}) }}
+                {{ '%count% terms without results'|trans({'%count%': data.searchesWithoutResults}) }}
             </a>
         </div>
         <ul class="list-group list-group-flush small">
             {% for searched in data.topSearchedTerms %}
                 <li class="list-group-item d-flex align-items-center justify-content-between gap-2" data-testid="dashboard-searched-term">
-                    <span class="text-truncate">{{ searched.term }}</span>
+                    <span class="text-truncate">{{ searched.term }} <span class="text-muted ms-1">{{ searched.language }}</span></span>
                     <span class="badge text-bg-light">{{ searched.searches }}</span>
                 </li>
             {% else %}
