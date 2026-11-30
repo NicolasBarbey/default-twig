@@ -1,0 +1,31 @@
+{% extends '@BackOfficeDefaultTwig/reports/search/_layout.html.twig' %}
+
+{% block body_testid %}reports-search-without-results{% endblock %}
+
+{% block table %}
+    {{ component('BoDataTable', {
+        id: 'search-without-results',
+        columns: [
+            column('term', 'Term'|trans, 'start', wrap: true),
+            column('language', 'Language'|trans, 'start', hideBelow: 'md'),
+            column('searches', 'Searches without results'|trans, 'end'),
+            column('last_searched_at', 'Last searched'|trans, 'start', hideBelow: 'md'),
+            column_actions('_actions', 'Actions'|trans),
+        ],
+        rows: rows,
+        emptyMessage: 'Every search of the period found at least one result.'|trans,
+    }) }}
+
+    <p class="text-muted small mt-2">{{ 'A term leaves this list as soon as its last search of the period finds results, after a synonym or a redirection for instance.'|trans }}</p>
+
+    {% if last_page > 1 %}
+        {{ component('BoPagination', {
+            route: 'admin.reports.search.without_results',
+            currentPage: current_page,
+            lastPage: last_page,
+            routeParams: page_params,
+            ariaLabel: 'Searches without results pagination'|trans,
+            testid: 'search-without-results-pagination',
+        }) }}
+    {% endif %}
+{% endblock %}

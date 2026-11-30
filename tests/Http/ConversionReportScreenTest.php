@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Tests\Http;
 
 use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
+use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogContext;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
@@ -26,9 +27,9 @@ use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\BackOffice\AdminSessionInjector;
 
 /**
- * The "Reports > Conversion" screen: the checkout funnel of the period, the
- * searches without result for an administrator allowed on the catalog, and the
- * refusal served to an administrator who cannot see the orders.
+ * The "Reports > Conversion" screen: the checkout funnel of the period, the link to
+ * the searches without results for an administrator allowed on the search log, and
+ * the refusal served to an administrator who cannot see the orders.
  */
 final class ConversionReportScreenTest extends WebIntegrationTestCase
 {
@@ -95,7 +96,9 @@ final class ConversionReportScreenTest extends WebIntegrationTestCase
         sort($sorted);
         self::assertSame($sorted, $positions, 'The steps are listed in the order of the funnel.');
 
-        self::assertStringContainsString('data-testid="report-tab-search"', $html, 'A full administrator sees the searches tab.');
+        if (SearchLogContext::coreHasSearchLog()) {
+            self::assertStringContainsString('data-testid="report-link-search-without-results"', $html, 'A full administrator is led to the searches without results.');
+        }
         self::assertStringContainsString('data-testid="report-export-link"', $html, 'A full administrator is offered the export.');
     }
 
@@ -145,31 +148,30 @@ final class ConversionReportScreenTest extends WebIntegrationTestCase
             AdminResources::ORDER => [AccessManager::VIEW],
         ]));
 
-        $this->assertPageRenders(self::URL.'?current_tab=search');
+        $this->assertPageRenders(self::URL);
 
         $html = $this->html();
         self::assertStringContainsString('data-testid="report-funnel-table"', $html);
-        self::assertStringNotContainsString('report-tab-search', $html, 'The search log is catalog data: it follows the product permission.');
-        self::assertStringNotContainsString('data-testid="report-search-log"', $html);
+        self::assertStringNotContainsString('report-link-search-without-results', $html, 'The searches follow the search log permission.');
         self::assertStringNotContainsString('report-export-link', $html, 'The export follows the export permission.');
     }
 
-    public function testAnAdministratorAllowedOnTheCatalogGetsTheSearchesTab(): void
+    public function testAnAdministratorAllowedOnTheSearchLogIsLedToTheSearchesWithoutResults(): void
     {
+        if (!SearchLogContext::coreHasSearchLog()) {
+            self::markTestSkipped('The installed core has no search log.');
+        }
+
         $this->loginAs($this->factory->restrictedAdmin([
             AdminResources::ORDER => [AccessManager::VIEW],
-            AdminResources::PRODUCT => [AccessManager::VIEW],
+            SearchLogContext::RESOURCE => [AccessManager::VIEW],
         ]));
 
-        $this->assertPageRenders(self::URL.'?current_tab=search');
+        $this->assertPageRenders(self::URL);
 
-        $html = $this->html();
-        self::assertStringContainsString('data-testid="report-tab-search"', $html);
-        self::assertStringContainsString('data-testid="report-search-log"', $html);
-        self::assertStringContainsString(
-            'active',
-            (string) $this->client->getCrawler()->filter('[data-testid="report-tab-search"]')->attr('class'),
-            'The requested tab is the one opened.',
+        self::assertStringEndsWith(
+            '/admin/reports/search/without-results',
+            (string) $this->client->getCrawler()->filter('[data-testid="report-link-search-without-results"]')->attr('href'),
         );
     }
 

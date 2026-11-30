@@ -74,11 +74,13 @@ final class SearchTermRedirectController
         $sort = ListSort::fromRequest($request, SearchTermRedirectListPresenter::SORTABLE_FIELDS, 'term');
         $page = $this->redirects->page((int) $language->getId(), $sort->direction, (int) $request->query->get('page', 1));
 
+        $prefilledTerm = $this->prefilledTerm($request);
+
         $createForm = $this->formFactory->createNamed(self::CREATE_FORM, SearchTermRedirectType::class, [
             'lang_id' => (int) $language->getId(),
             'target_type' => SearchRedirectTargetType::PRODUCT,
             'active' => true,
-        ]);
+        ] + ('' === $prefilledTerm ? [] : ['term' => $prefilledTerm]));
 
         $draft = $this->drafts->take($request, self::CREATE_FORM);
         if (null !== $draft) {
@@ -89,7 +91,7 @@ final class SearchTermRedirectController
         return new Response($this->twig->render(self::LIST_TEMPLATE, [
             'rows' => $this->presenter->rows($page['items'], (string) $language->getLocale(), $this->access->can(self::RESOURCE, AccessManager::UPDATE)),
             'create_form' => $createForm->createView(),
-            'reopen_create' => null !== $draft,
+            'reopen_create' => null !== $draft || '' !== $prefilledTerm,
             'language_id' => (int) $language->getId(),
             'sort_field' => $sort->field,
             'sort_direction' => $sort->direction,
@@ -225,6 +227,7 @@ final class SearchTermRedirectController
     private function writeEvent(FormInterface $validated, ?SearchTermRedirect $redirect): SearchTermRedirectWriteEvent
     {
         $data = $validated->getData() ?? [];
+
         return (new SearchTermRedirectWriteEvent())
             ->setRedirect($redirect)
             ->setLangId((int) ($data['lang_id'] ?? 0))
@@ -255,5 +258,18 @@ final class SearchTermRedirectController
     private function backToList(int $languageId): RedirectResponse
     {
         return new RedirectResponse($this->urls->generate(self::LIST_ROUTE, ['language_id' => $languageId]));
+    }
+
+    /**
+     * The term a shortcut of the searches without results hands over (`?term=…&create=1`), to
+     * open the creation form already filled.
+     */
+    private function prefilledTerm(Request $request): string
+    {
+        if (!$request->query->getBoolean('create')) {
+            return '';
+        }
+
+        return mb_substr(trim((string) $request->query->get('term', '')), 0, 255);
     }
 }

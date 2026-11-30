@@ -16,13 +16,10 @@ namespace BackOfficeDefaultTwigBundle\Tests\Service\Report;
 
 use BackOfficeDefaultTwigBundle\DTO\Dashboard\DateRange;
 use BackOfficeDefaultTwigBundle\DTO\Report\ConversionStepView;
-use BackOfficeDefaultTwigBundle\DTO\Report\SearchLogAvailability;
 use BackOfficeDefaultTwigBundle\Repository\DataTransferRepository;
 use BackOfficeDefaultTwigBundle\Repository\OrderRepository;
 use BackOfficeDefaultTwigBundle\Service\Dashboard\PeriodOptions;
 use BackOfficeDefaultTwigBundle\Service\Report\ConversionReportProvider;
-use BackOfficeDefaultTwigBundle\Service\Report\SearchLog\NullSearchLogReader;
-use BackOfficeDefaultTwigBundle\Service\Report\SearchLogReportBuilder;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
@@ -105,7 +102,6 @@ final class ConversionReportProviderTest extends IntegrationTestCase
 
         self::assertCount(\count(DateRange::ALLOWED_PRESETS), $report->periodOptions);
         self::assertStringContainsString('/admin/reports/conversion?period=', $report->periodOptions[0]['url']);
-        self::assertNotNull($report->searchLog, 'A full administrator gets the search log.');
         self::assertNotNull($report->exportUrl, 'A full administrator gets the export link.');
     }
 
@@ -181,22 +177,9 @@ final class ConversionReportProviderTest extends IntegrationTestCase
         self::assertSame(0, $coverage->retentionDays);
     }
 
-    public function testThePeriodPillsKeepTheSearchesTabOpen(): void
-    {
-        $this->securityContext->setAdminUser($this->createFixtureFactory()->admin());
-        $range = DateRange::fromPreset(DateRange::PRESET_THIRTY_DAYS);
-
-        $search = $this->provider()->compute($range, self::LOCALE, 'search');
-        self::assertStringContainsString('current_tab=search', $search->periodOptions[0]['url']);
-
-        $funnel = $this->provider()->compute($range, self::LOCALE);
-        self::assertStringNotContainsString('current_tab', $funnel->periodOptions[0]['url'], 'The funnel is the default tab.');
-    }
-
-    public function testNeitherTheSearchLogNorTheExportWithoutTheirPermission(): void
+    public function testNoExportWithoutItsPermission(): void
     {
         $report = $this->provider()->compute(DateRange::fromPreset(DateRange::PRESET_THIRTY_DAYS), self::LOCALE);
-        self::assertNull($report->searchLog, 'No administrator, no search log.');
         self::assertNull($report->exportUrl);
 
         $this->securityContext->setAdminUser($this->createFixtureFactory()->restrictedAdmin([
@@ -204,7 +187,6 @@ final class ConversionReportProviderTest extends IntegrationTestCase
         ]));
 
         $report = $this->provider()->compute(DateRange::fromPreset(DateRange::PRESET_THIRTY_DAYS), self::LOCALE);
-        self::assertNull($report->searchLog, 'The search log follows the product permission.');
         self::assertNull($report->exportUrl, 'The export link follows the export permission.');
     }
 
@@ -225,7 +207,6 @@ final class ConversionReportProviderTest extends IntegrationTestCase
             new ConversionFunnelCalculator(),
             $this->getService(DataTransferRepository::class),
             $this->periodOptions(),
-            new SearchLogReportBuilder(new NullSearchLogReader(SearchLogAvailability::ModuleMissing), $urls),
             $this->securityContext,
             $this->getService(TranslatorInterface::class),
             $urls,

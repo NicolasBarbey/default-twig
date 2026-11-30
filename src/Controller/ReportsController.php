@@ -30,8 +30,6 @@ use Twig\Environment;
 
 final class ReportsController
 {
-    private const TABS = [ConversionReportProvider::TAB_FUNNEL, ConversionReportProvider::TAB_SEARCH];
-
     public function __construct(
         private readonly AdminAccessChecker $access,
         private readonly ConversionReportProvider $conversionReports,
@@ -49,20 +47,11 @@ final class ReportsController
         }
 
         $range = DateRange::fromPreset((string) $request->query->get('period', DateRange::PRESET_THIRTY_DAYS));
-        $currentTab = (string) $request->query->get('current_tab', ConversionReportProvider::TAB_FUNNEL);
-        if (!\in_array($currentTab, self::TABS, true)) {
-            $currentTab = ConversionReportProvider::TAB_FUNNEL;
-        }
-
-        $report = $this->conversionReports->compute($range, $request->getLocale(), $currentTab);
-
-        if ($report->searchLog === null) {
-            $currentTab = ConversionReportProvider::TAB_FUNNEL;
-        }
+        $report = $this->conversionReports->compute($range, $request->getLocale());
 
         return new Response($this->twig->render('@BackOfficeDefaultTwig/reports/conversion.html.twig', [
             'report' => $report,
-            'current_tab' => $currentTab,
+            'current_tab' => ConversionReportProvider::TAB_FUNNEL,
         ]));
     }
 

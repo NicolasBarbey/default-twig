@@ -30,7 +30,6 @@ final readonly class ConversionReport
         public DateRange $range,
         public FunnelCoverage $coverage,
         public bool $ordersOutnumberCheckoutChoices,
-        public ?SearchLogReport $searchLog,
         public ?string $exportUrl,
     ) {
     }

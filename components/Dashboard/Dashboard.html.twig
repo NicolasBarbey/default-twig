@@ -170,6 +170,30 @@
     </div>
     {% endif %}
 
+    {% if data.showSearches %}
+    <div class="card shadow-sm border-0 mb-3" data-testid="dashboard-searches">
+        <div class="card-header bg-body-tertiary d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="h6 mb-0"><i class="bi bi-search me-2 text-primary" aria-hidden="true"></i>{{ 'Searches of the last 7 days'|trans }}</h2>
+            <a href="{{ path('admin.reports.search.without_results', { period: '7days' }) }}" class="small text-decoration-none" data-testid="dashboard-searches-without-results">
+                {{ '%count% searches without results'|trans({'%count%': data.searchesWithoutResults}) }}
+            </a>
+        </div>
+        <ul class="list-group list-group-flush small">
+            {% for searched in data.topSearchedTerms %}
+                <li class="list-group-item d-flex align-items-center justify-content-between gap-2" data-testid="dashboard-searched-term">
+                    <span class="text-truncate">{{ searched.term }}</span>
+                    <span class="badge text-bg-light">{{ searched.searches }}</span>
+                </li>
+            {% else %}
+                <li class="list-group-item text-muted text-center">{{ 'No search was recorded over this period.'|trans }}</li>
+            {% endfor %}
+        </ul>
+        <div class="card-footer bg-transparent small">
+            <a href="{{ path('admin.reports.search.terms', { period: '7days' }) }}" class="text-decoration-none">{{ 'See the searched terms'|trans }}</a>
+        </div>
+    </div>
+    {% endif %}
+
     {% if data.showLowStock %}
     <div class="card shadow-sm border-0">
         <div class="card-header bg-body-tertiary d-flex align-items-center">

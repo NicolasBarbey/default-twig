@@ -1,0 +1,35 @@
+{% extends '@BackOfficeDefaultTwig/reports/search/_layout.html.twig' %}
+
+{% block body_testid %}reports-search-terms{% endblock %}
+
+{% block table %}
+    {{ component('BoDataTable', {
+        id: 'search-terms',
+        columns: [
+            column('term', 'Term'|trans, 'start', 'term', wrap: true),
+            column('language', 'Language'|trans, 'start', hideBelow: 'md'),
+            column('searches', 'Searches'|trans, 'end', 'searches'),
+            column('average_results', 'Average results'|trans, 'end', 'average_results', hideBelow: 'md'),
+            column('conversion_rate', 'Added to cart'|trans, 'end', 'conversion_rate'),
+            column('trend', 'Trend'|trans, 'end', 'trend', hideBelow: 'sm'),
+        ],
+        rows: rows,
+        emptyMessage: 'No search was recorded over this period.'|trans,
+        sortField: filters.sort.field,
+        sortDirection: filters.sort.direction,
+        sortKeepParams: keep_params,
+    }) }}
+
+    <p class="text-muted small mt-2">{{ 'Added to cart: share of the searches followed by an addition to the cart. Trend: searches of the period minus those of the previous period of the same length.'|trans }}</p>
+
+    {% if last_page > 1 %}
+        {{ component('BoPagination', {
+            route: 'admin.reports.search.terms',
+            currentPage: current_page,
+            lastPage: last_page,
+            routeParams: page_params,
+            ariaLabel: 'Searched terms pagination'|trans,
+            testid: 'search-terms-pagination',
+        }) }}
+    {% endif %}
+{% endblock %}

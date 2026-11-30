@@ -116,7 +116,8 @@
             {% set reads_orders = is_granted('VIEW', 'admin.order') %}
             {% set reads_sales_by_customer = sales_reports_available() and is_granted('VIEW', 'admin.customer') %}
             {% set reads_customer_reports = customer_reports_available() and is_granted('VIEW', 'admin.customer') %}
-            {% if reads_orders or reads_sales_by_customer or reads_customer_reports %}
+            {% set reads_search_log = search_log_available() and is_granted('VIEW', 'admin.search.log') %}
+            {% if reads_orders or reads_sales_by_customer or reads_customer_reports or reads_search_log %}
                 {% set active = nav.is_section(current_path, ['/admin/reports']) %}
                 <li class="nav-item" data-testid="bo-nav-reports">
                     <a href="#bo-nav-reports-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
@@ -133,6 +134,10 @@
                         {% endif %}
                         {% if reads_customer_reports %}
                             <li><a class="nav-link" href="{{ path('admin.reports.customers.cohorts') }}" data-testid="bo-nav-customer-report">{{ 'Customer loyalty'|trans }}</a></li>
+                        {% endif %}
+                        {% if reads_search_log %}
+                            <li><a class="nav-link" href="{{ path('admin.reports.search.terms') }}" data-testid="bo-nav-search-terms">{{ 'Searched terms'|trans }}</a></li>
+                            <li><a class="nav-link" href="{{ path('admin.reports.search.without_results') }}" data-testid="bo-nav-search-without-results">{{ 'Searches without results'|trans }}</a></li>
                         {% endif %}
                         {% if reads_orders %}
                             {% for fragment in hook_block('main.top-menu-reports', { fields: 'id,class,url,title' }) %}

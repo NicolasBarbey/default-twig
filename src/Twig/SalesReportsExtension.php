@@ -16,12 +16,14 @@ namespace BackOfficeDefaultTwigBundle\Twig;
 
 use BackOfficeDefaultTwigBundle\Service\Report\CustomerReportsContext;
 use BackOfficeDefaultTwigBundle\Service\Report\SalesReportsContext;
+use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogContext;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * `sales_reports_available()` and `customer_reports_available()`: whether the core carries the
- * sales reports and the customer reports, to offer their screens only then.
+ * `sales_reports_available()`, `customer_reports_available()` and `search_log_available()`: whether
+ * the core carries the sales reports, the customer reports and the search log, to offer their
+ * screens only then.
  */
 final class SalesReportsExtension extends AbstractExtension
 {
@@ -30,6 +32,7 @@ final class SalesReportsExtension extends AbstractExtension
         return [
             new TwigFunction('sales_reports_available', SalesReportsContext::coreHasSalesReports(...)),
             new TwigFunction('customer_reports_available', CustomerReportsContext::coreHasCustomerReports(...)),
+            new TwigFunction('search_log_available', SearchLogContext::coreHasSearchLog(...)),
         ];
     }
 }

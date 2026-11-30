@@ -1,0 +1,118 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{#
+    Reports > Search: the searched terms and the searches without results.
+
+    Expects the context of BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogScreens, or
+    `unavailable` on a core that predates the search log. Each screen fills the `table` block.
+#}
+
+{% block title %}{{ 'Search report'|trans }}{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item">{{ 'Reports'|trans }}</li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Search report'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid" data-testid="report-search">
+        <h1 class="h3 mb-3">{{ 'Search report'|trans }}</h1>
+
+        {% if unavailable|default(false) %}
+            <div class="alert alert-warning d-flex align-items-start gap-2" data-testid="report-search-unavailable">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span>{{ 'This screen needs a more recent version of Thelia.'|trans }}</span>
+            </div>
+        {% else %}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex flex-wrap gap-1" data-testid="report-period-options">
+                    {% for option in period_options %}
+                        <a href="{{ option.url }}" class="btn btn-sm {{ option.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                           data-testid="report-period-{{ option.value }}"{% if option.active %} aria-current="true"{% endif %}>{{ option.label }}</a>
+                    {% endfor %}
+                </div>
+                <span class="text-muted small" data-testid="report-range">
+                    {{ filters.range.from|format_date('medium') }} - {{ filters.range.to|format_date('medium') }}
+                </span>
+            </div>
+
+            <form method="get" action="{{ form_url }}" class="row g-2 align-items-end mb-3" data-testid="report-search-filters">
+                <input type="hidden" name="period" value="custom">
+                <input type="hidden" name="order" value="{{ filters.sort.field }}">
+                <input type="hidden" name="direction" value="{{ filters.sort.direction }}">
+                <div class="col-6 col-md-auto">
+                    <label for="report-from" class="form-label small mb-1">{{ 'From'|trans }}</label>
+                    <input type="date" id="report-from" name="from" class="form-control form-control-sm" required
+                           max="{{ 'now'|date('Y-m-d') }}" value="{{ filters.range.from|date('Y-m-d') }}" data-testid="report-from">
+                </div>
+                <div class="col-6 col-md-auto">
+                    <label for="report-to" class="form-label small mb-1">{{ 'to'|trans }}</label>
+                    <input type="date" id="report-to" name="to" class="form-control form-control-sm" required
+                           max="{{ 'now'|date('Y-m-d') }}" value="{{ filters.range.to|date('Y-m-d') }}" data-testid="report-to">
+                </div>
+                <div class="col-12 col-md-auto">
+                    <label for="report-language" class="form-label small mb-1">{{ 'Language'|trans }}</label>
+                    <select id="report-language" name="language_id" class="form-select form-select-sm" data-testid="report-language">
+                        <option value="">{{ 'All languages'|trans }}</option>
+                        {% for language in languages %}
+                            <option value="{{ language.id }}"{% if language.id == filters.langId %} selected{% endif %}>{{ language.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md">
+                    <label for="report-term" class="form-label small mb-1">{{ 'Term'|trans }}</label>
+                    <input type="search" id="report-term" name="term" class="form-control form-control-sm" maxlength="255"
+                           value="{{ filters.term }}" data-testid="report-term">
+                </div>
+                <div class="col-12 col-md-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="report-apply">{{ 'Apply'|trans }}</button>
+                    <a href="{{ export_url }}" class="btn btn-sm btn-outline-secondary" data-testid="report-search-export">
+                        <i class="bi bi-download" aria-hidden="true"></i> {{ 'Export'|trans }}
+                    </a>
+                </div>
+            </form>
+
+            <div class="bo-tab-bar mb-3">
+                <ul class="nav nav-tabs" data-testid="report-search-tabs">
+                    {% for tab in tabs %}
+                        <li class="nav-item">
+                            <a class="nav-link {{ tab.active ? 'active' : '' }}" href="{{ tab.url }}" data-testid="report-tab-{{ tab.key }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            {% if collection_off and empty_state is null %}
+                <div class="alert alert-info d-flex align-items-start gap-2" data-testid="report-search-collection-off">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <span>{{ 'The search log is turned off: no new search is recorded. The figures below come from the searches recorded before.'|trans }}</span>
+                </div>
+            {% endif %}
+
+            {% if empty_state is not null %}
+                <div class="card border-0 shadow-sm" data-testid="report-search-empty-{{ empty_state }}">
+                    <div class="card-body text-center text-muted py-5">
+                        {% if empty_state == 'collection_off' %}
+                            <i class="bi bi-pause-circle fs-3 d-block mb-2" aria-hidden="true"></i>
+                            <p class="mb-0">{{ 'The search log is turned off: no search is recorded. Turn it on in the configuration variables (search_log_enabled) to fill this screen.'|trans }}</p>
+                        {% elseif empty_state == 'no_search_without_results' %}
+                            <i class="bi bi-check-circle fs-3 d-block mb-2" aria-hidden="true"></i>
+                            <p class="mb-0">{{ 'Every search of the period found at least one result.'|trans }}</p>
+                        {% else %}
+                            <i class="bi bi-search fs-3 d-block mb-2" aria-hidden="true"></i>
+                            <p class="mb-0">{{ 'No search was recorded over this period.'|trans }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% else %}
+                <p class="text-muted small mb-2" data-testid="report-search-total">{{ '%count% terms'|trans({'%count%': total}) }}</p>
+                {% block table %}{% endblock %}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

@@ -51,6 +51,14 @@
             {{ 'This funnel is rebuilt from the carts and the orders of the period. It does not count page views: for the visit funnel, plug in a web analytics tool, for instance with the GoogleTagManager module.'|trans }}
         </p>
 
+        {% if search_log_available() and is_granted('VIEW', 'admin.search.log') %}
+            <p class="small mb-3">
+                <a href="{{ path('admin.reports.search.without_results') }}" class="text-decoration-none" data-testid="report-link-search-without-results">
+                    <i class="bi bi-search me-1" aria-hidden="true"></i>{{ 'Searches without results'|trans }}
+                </a>
+            </p>
+        {% endif %}
+
         <div class="bo-tab-bar" data-controller="bo-tab-overflow" data-bo-tab-overflow-more-label-value="{{ 'More'|trans }}">
             <ul class="nav nav-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
@@ -58,13 +66,6 @@
                         {{ 'Checkout funnel'|trans }}
                     </button>
                 </li>
-                {% if report.searchLog is not null %}
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link {% if current_tab == 'search' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-search" type="button" role="tab" data-testid="report-tab-search">
-                            {{ 'Searches without result'|trans }}
-                        </button>
-                    </li>
-                {% endif %}
             </ul>
         </div>
 
@@ -157,12 +158,6 @@
                     </p>
                 {% endif %}
             </div>
-
-            {% if report.searchLog is not null %}
-                <div class="tab-pane fade {% if current_tab == 'search' %}show active{% endif %}" id="tab-search" role="tabpanel">
-                    {% include '@BackOfficeDefaultTwig/reports/_search_log.html.twig' with { search_log: report.searchLog } only %}
-                </div>
-            {% endif %}
         </div>
     </div>
 

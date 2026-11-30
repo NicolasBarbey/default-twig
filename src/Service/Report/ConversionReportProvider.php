@@ -40,8 +40,6 @@ final readonly class ConversionReportProvider
 
     public const TAB_FUNNEL = 'funnel';
 
-    public const TAB_SEARCH = 'search';
-
     private const EXPORT_REF = 'thelia.export.conversion_funnel';
 
     private const STEP_LABELS = [
@@ -71,18 +69,16 @@ final readonly class ConversionReportProvider
         private ConversionFunnelCalculator $calculator,
         private DataTransferRepository $dataTransfers,
         private PeriodOptions $periodOptions,
-        private SearchLogReportBuilder $searchLogReportBuilder,
         private SecurityContext $securityContext,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function compute(DateRange $range, string $locale, string $currentTab = self::TAB_FUNNEL): ConversionReport
+    public function compute(DateRange $range, string $locale): ConversionReport
     {
         $coverage = FunnelCoverage::resolve($range, CartPurgeHorizon::fromConfig(), new \DateTimeImmutable());
         $funnel = $this->calculator->total($coverage->from, $coverage->to);
-        $searchLog = $this->canView(AdminResources::PRODUCT) ? $this->searchLogReportBuilder->build() : null;
 
         $steps = [];
         foreach ($funnel->steps as $step) {
@@ -103,15 +99,10 @@ final readonly class ConversionReportProvider
             steps: $steps,
             conversionRatePercent: $funnel->conversionRatePercent(),
             conversionFormula: $this->translator->trans('Paid orders ÷ carts with at least one line', [], null, $locale),
-            periodOptions: $this->periodOptions->build(
-                $range,
-                self::ROUTE,
-                self::TAB_SEARCH === $currentTab && null !== $searchLog ? ['current_tab' => self::TAB_SEARCH] : [],
-            ),
+            periodOptions: $this->periodOptions->build($range, self::ROUTE),
             range: $range,
             coverage: $coverage,
             ordersOutnumberCheckoutChoices: self::ordersOutnumberCheckoutChoices($funnel),
-            searchLog: $searchLog,
             exportUrl: $this->exportUrl(),
         );
     }

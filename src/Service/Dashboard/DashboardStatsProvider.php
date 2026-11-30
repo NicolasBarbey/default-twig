@@ -30,6 +30,7 @@ use BackOfficeDefaultTwigBundle\Service\Listing\FolderListQuery;
 use BackOfficeDefaultTwigBundle\Service\Order\OrderAccess;
 use BackOfficeDefaultTwigBundle\Service\Publication\ContentPublicationSupport;
 use BackOfficeDefaultTwigBundle\Service\Publication\PublicationStateFilter;
+use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogContext;
 use BackOfficeDefaultTwigBundle\Service\Subscription\SubscriptionSupport;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Psr\Clock\ClockInterface;
@@ -173,6 +174,7 @@ final readonly class DashboardStatsProvider
         }
 
         $recentOrders = $canViewOrders ? $this->loadRecentOrders() : [];
+        $searchSummary = $this->searchSummary();
         $lowStockThreshold = $this->stockSettings->lowStockThreshold();
 
         return new DashboardData(
@@ -200,7 +202,33 @@ final readonly class DashboardStatsProvider
             unsellableBundles: $canViewProducts ? $this->unsellableBundles->count() : 0,
             // The list of the bundles, online: the ones that cannot be ordered are among them.
             unsellableBundlesUrl: $this->urls->generate('admin.products.default', ['bundle' => ProductFilters::TRISTATE_WITH, 'visible' => ProductFilters::TRISTATE_WITH]),
+            showSearches: null !== $searchSummary,
+            topSearchedTerms: $searchSummary['terms'] ?? [],
+            searchesWithoutResults: $searchSummary['withoutResults'] ?? 0,
         );
+    }
+
+    /**
+     * The five top terms and the searches without results of the last seven days, whatever the
+     * period of the dashboard: null without the permission or on a core without the search log.
+     *
+     * @return array{terms: list<array{term: string, searches: int}>, withoutResults: int}|null
+     */
+    private function searchSummary(): ?array
+    {
+        if (!SearchLogContext::coreHasSearchLog() || !$this->canView(SearchLogContext::RESOURCE)) {
+            return null;
+        }
+
+        $summary = (new \Thelia\Domain\Search\Log\Statistics\SearchLogStatistics())->summary();
+
+        return [
+            'terms' => array_map(
+                static fn (\Thelia\Domain\Search\Log\Statistics\SearchedTerm $term): array => ['term' => $term->term, 'searches' => $term->searches],
+                $summary->topTerms,
+            ),
+            'withoutResults' => $summary->searchesWithoutResults,
+        ];
     }
 
     private function canView(string $resource): bool
