@@ -4436,7 +4436,7 @@ return [
     '%count% terms' => '%count% termes',
     'A term leaves this list as soon as its last search of the period finds results, after a synonym or a redirection for instance.' => 'Un terme sort de cette liste dès que sa dernière recherche de la période trouve des résultats, par exemple après la création d\'un synonyme ou d\'une redirection.',
     'Added to cart' => 'Ajout au panier',
-    'Added to cart: share of the searches followed by an addition to the cart. Trend: searches of the period minus those of the previous period of the same length. A term not searched over the period is not listed.' => 'Ajout au panier : part des recherches suivies d\'un ajout au panier. Tendance : recherches de la période moins celles de la période précédente de même durée. Un terme non recherché sur la période n\'est pas listé.',
+    'Added to cart: share of the searches followed by an addition to the cart. A search made before the visit had a session, the first one of a new visitor for instance, is never linked to a later addition: the rate is a lower bound. Trend: searches of the period minus those of the previous period of the same length. A term not searched over the period is not listed.' => 'Ajout au panier : part des recherches suivies d\'un ajout au panier. Une recherche faite avant que la visite ait une session, la première d\'un nouveau visiteur par exemple, n\'est jamais rattachée à un ajout ultérieur : le taux est un minimum. Tendance : recherches de la période moins celles de la période précédente de même durée. Un terme non recherché sur la période n\'est pas listé.',
     'All languages' => 'Toutes les langues',
     'Average results' => 'Résultats en moyenne',
     'Create a redirection' => 'Créer une redirection',
