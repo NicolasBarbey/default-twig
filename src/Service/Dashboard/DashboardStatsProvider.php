@@ -35,6 +35,7 @@ use BackOfficeDefaultTwigBundle\Service\SearchLog\SearchLogScreens;
 use BackOfficeDefaultTwigBundle\Service\Subscription\SubscriptionSupport;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Security\AccessManager;
@@ -94,6 +95,7 @@ final readonly class DashboardStatsProvider
         private SubscriptionSupport $subscriptionSupport,
         private SubscriptionRepository $subscriptions,
         private SearchLogScreens $searchLogScreens,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -226,7 +228,9 @@ final readonly class DashboardStatsProvider
 
         try {
             return $this->searchLogScreens->dashboardSummary();
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('The search card of the dashboard could not be computed: {exception}.', ['exception' => $exception::class]);
+
             return null;
         }
     }

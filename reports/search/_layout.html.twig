@@ -87,7 +87,7 @@
                 </ul>
             </div>
 
-            {% if collection_off and empty_state is null %}
+            {% if collection_off and empty_state != 'collection_off' %}
                 <div class="alert alert-info d-flex align-items-start gap-2" data-testid="report-search-collection-off">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <span>{{ 'The search log is turned off: no new search is recorded. The figures below come from the searches recorded before.'|trans }}</span>
@@ -100,6 +100,9 @@
                         {% if empty_state == 'collection_off' %}
                             <i class="bi bi-pause-circle fs-3 d-block mb-2" aria-hidden="true"></i>
                             <p class="mb-0">{{ 'The search log is turned off: no search is recorded. Turn it on in the configuration variables (search_log_enabled) to fill this screen.'|trans }}</p>
+                        {% elseif empty_state == 'no_match' %}
+                            <i class="bi bi-funnel fs-3 d-block mb-2" aria-hidden="true"></i>
+                            <p class="mb-0">{{ 'No search of the period matches this language or this term.'|trans }}</p>
                         {% elseif empty_state == 'no_search_without_results' %}
                             <i class="bi bi-check-circle fs-3 d-block mb-2" aria-hidden="true"></i>
                             <p class="mb-0">{{ 'No term of the period is still without results.'|trans }}</p>

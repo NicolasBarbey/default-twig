@@ -4445,6 +4445,7 @@ return [
     'No trend: the previous period goes back further than the search log keeps its searches.' => 'Pas de tendance : la période précédente remonte plus loin que la durée de conservation du journal de recherche.',
     'Last searched' => 'Dernière recherche',
     'No search was recorded over this period.' => 'Aucune recherche enregistrée sur cette période.',
+    'No search of the period matches this language or this term.' => 'Aucune recherche de la période ne correspond à cette langue ou à ce terme.',
     'Search report' => 'Rapport de recherche',
     'Searched terms' => 'Termes recherchés',
     'Searched terms pagination' => 'Pagination des termes recherchés',

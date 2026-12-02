@@ -43,6 +43,7 @@ final readonly class SearchLogScreens
     public const EMPTY_COLLECTION_OFF = 'collection_off';
     public const EMPTY_NO_SEARCH = 'no_search';
     public const EMPTY_NO_SEARCH_WITHOUT_RESULTS = 'no_search_without_results';
+    public const EMPTY_NO_MATCH = 'no_match';
 
     private const SYNONYMS_ROUTE = 'admin.configuration.search_synonyms.default';
     private const REDIRECTS_ROUTE = 'admin.configuration.search_redirects.default';
@@ -265,17 +266,24 @@ final readonly class SearchLogScreens
     }
 
     /**
-     * An empty table reads as a bug: say whether the log is off, whether nobody searched over
-     * the period, or whether every search found something.
+     * An empty table reads as a bug: say whether every search found something, whether the
+     * language or the term filters out the searches of the period, whether the log is off, or
+     * whether nobody searched over the period.
      */
     private function emptyState(SearchLogFilters $filters, bool $withoutResults): string
     {
-        if (!(new SearchLogSettings())->enabled()) {
-            return self::EMPTY_COLLECTION_OFF;
+        $statistics = new SearchLogStatistics();
+
+        if ($withoutResults && $statistics->terms($filters->forCore(), perPage: 1)->total > 0) {
+            return self::EMPTY_NO_SEARCH_WITHOUT_RESULTS;
         }
 
-        if ($withoutResults && (new SearchLogStatistics())->terms($filters->forCore(), perPage: 1)->total > 0) {
-            return self::EMPTY_NO_SEARCH_WITHOUT_RESULTS;
+        if ($filters->narrowed() && $statistics->terms($filters->periodOnly(), perPage: 1)->total > 0) {
+            return self::EMPTY_NO_MATCH;
+        }
+
+        if (!(new SearchLogSettings())->enabled()) {
+            return self::EMPTY_COLLECTION_OFF;
         }
 
         return self::EMPTY_NO_SEARCH;

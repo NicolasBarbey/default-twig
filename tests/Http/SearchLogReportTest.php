@@ -226,6 +226,28 @@ final class SearchLogReportTest extends WebIntegrationTestCase
         self::assertCount(1, $crawler->filter('[data-testid="report-search-collection-off"]'), 'Older figures stay, with a word that nothing new comes in.');
     }
 
+    public function testAFilterThatMatchesNothingSaysSoRatherThanThatNobodySearched(): void
+    {
+        $this->row('b243lamp', 3, '2025-03-02 10:00:00');
+        $this->row('b243sofa', 0, '2025-03-02 11:00:00');
+        $otherLanguageId = (int) LangQuery::create()->filterById($this->languageId, '<>')->filterByActive(1)->findOne()?->getId();
+
+        $crawler = $this->page(self::TERMS_URL.'?'.self::PERIOD.'&term=b243nothing');
+        self::assertCount(1, $crawler->filter('[data-testid="report-search-empty-no_match"]'));
+
+        $crawler = $this->page(self::WITHOUT_RESULTS_URL.'?'.self::PERIOD.'&term=b243nothing');
+        self::assertCount(1, $crawler->filter('[data-testid="report-search-empty-no_match"]'));
+
+        $crawler = $this->page(self::TERMS_URL.'?'.self::PERIOD.'&language_id='.$otherLanguageId);
+        self::assertCount(1, $crawler->filter('[data-testid="report-search-empty-no_match"]'));
+
+        ConfigQuery::write('search_log_enabled', '0');
+
+        $crawler = $this->page(self::TERMS_URL.'?'.self::PERIOD.'&term=b243nothing');
+        self::assertCount(1, $crawler->filter('[data-testid="report-search-empty-no_match"]'), 'The period holds searches: turning the log on is not the answer.');
+        self::assertCount(1, $crawler->filter('[data-testid="report-search-collection-off"]'));
+    }
+
     public function testTheExportHoldsTheFilteredTermsAndDisarmsAFormula(): void
     {
         $this->row('=b243cmd', 0, '2025-03-02 10:00:00');

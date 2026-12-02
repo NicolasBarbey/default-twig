@@ -61,6 +61,16 @@ final readonly class SearchLogFilters
         );
     }
 
+    public function narrowed(): bool
+    {
+        return null !== $this->langId || '' !== $this->term;
+    }
+
+    public function periodOnly(): SearchLogFilter
+    {
+        return new SearchLogFilter($this->range->from, $this->range->to->modify('+1 second'));
+    }
+
     /**
      * The period, the language and the term, which every link of the screen keeps.
      *
