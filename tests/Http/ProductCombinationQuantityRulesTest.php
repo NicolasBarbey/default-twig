@@ -109,6 +109,32 @@ final class ProductCombinationQuantityRulesTest extends WebIntegrationTestCase
         self::assertCount(9, $crawler->filter(\sprintf('select[name="unit_code[%d]"] option[value!=""]', $bottle->getId())), 'Every unit the core knows.');
     }
 
+    public function testACombinationThatFollowsItsProductShowsItsValuesAndKeepsFollowingWhenTheyComeBackUnchanged(): void
+    {
+        $this->loginFullAdmin();
+        [$product, $following, $other] = $this->productWithCombinations(2);
+        $product->setMinQuantity('12.000000')->setQuantityStep('6.000000')->save($this->getPropelConnection());
+        foreach ([$following, $other] as $combination) {
+            $combination->setMinQuantity(null)->setQuantityStep(null)->save($this->getPropelConnection());
+        }
+
+        $crawler = $this->client->request('GET', '/admin/products/combinations/tab?product_id='.$product->getId());
+
+        self::assertSame('12', $crawler->filter(\sprintf('input[name="min_quantity[%d]"]', $following->getId()))->attr('value'));
+        self::assertSame('6', $crawler->filter(\sprintf('input[name="quantity_step[%d]"]', $following->getId()))->attr('value'));
+
+        $this->postGrid($product, [
+            [$following, ['min_quantity' => '12', 'quantity_step' => '6', 'quantity_decimals' => '0']],
+            [$other, ['min_quantity' => '1', 'quantity_step' => '6', 'quantity_decimals' => '0']],
+        ]);
+
+        self::assertSame([], $this->flashes()['danger']);
+        self::assertNull($this->fresh($following)->getMinQuantity(), 'Sent back unchanged, the minimum keeps following the product.');
+        self::assertNull($this->fresh($following)->getQuantityStep());
+        self::assertSame('1.000000', $this->fresh($other)->getMinQuantity(), 'A minimum of 1 on a product sold from 12 is written on the combination.');
+        self::assertNull($this->fresh($other)->getQuantityStep());
+    }
+
     public function testTheAddressOfTheFormerApplyToEveryCombinationIsGone(): void
     {
         $this->loginFullAdmin();
@@ -117,7 +143,7 @@ final class ProductCombinationQuantityRulesTest extends WebIntegrationTestCase
         $this->postGrid($product, [[$source, ['quantity_step' => '6']]], self::FORMER_APPLY_TO_ALL_URL, ['quantity_rules_source' => $source->getId()]);
 
         self::assertSame(404, $this->client->getResponse()->getStatusCode());
-        self::assertSame('1.000000', $this->fresh($source)->getQuantityStep());
+        self::assertNull($this->fresh($source)->getQuantityStep());
     }
 
     public function testTheGridSavesTheRulesOfEachRowWithoutShiftingThemToAnotherRow(): void
@@ -160,7 +186,7 @@ final class ProductCombinationQuantityRulesTest extends WebIntegrationTestCase
         self::assertCount(1, $refusals, implode(' | ', $refusals));
         self::assertStringContainsString($refused->getRef(), $refusals[0]);
         self::assertStringEndsWith('None of the changes of this combination were saved.', $refusals[0]);
-        self::assertSame('1.000000', $this->fresh($refused)->getQuantityStep(), 'The refused row is not saved at all.');
+        self::assertNull($this->fresh($refused)->getQuantityStep(), 'The refused row is not saved at all.');
         self::assertSame(7.0, (float) $this->fresh($refused)->getQuantity());
         self::assertSame('6.000000', $this->fresh($saved)->getQuantityStep());
         self::assertSame(41.0, (float) $this->fresh($saved)->getQuantity());
@@ -367,8 +393,8 @@ final class ProductCombinationQuantityRulesTest extends WebIntegrationTestCase
         $this->client->request('POST', self::GRID_URL, ['_token' => $gridToken, 'product_id' => $default->getProductId(), 'default_pse' => $default->getId()] + CombinationGridFields::of([[$default, ['quantity_step' => '6', 'quantity' => 7]]]));
         self::assertSame(403, $this->client->getResponse()->getStatusCode());
 
-        self::assertSame('1.000000', $this->fresh($source)->getQuantityStep());
-        self::assertSame('1.000000', $this->fresh($default)->getQuantityStep());
+        self::assertNull($this->fresh($source)->getQuantityStep());
+        self::assertNull($this->fresh($default)->getQuantityStep());
     }
 
     public function testAnAdministratorWithoutTheProductResourceIsRefusedTheTabAndThePreview(): void

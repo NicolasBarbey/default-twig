@@ -20,6 +20,7 @@ use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Exception\PropelException;
 use Thelia\Domain\Catalog\Product\Identifier\GtinDuplicateFinder;
 use Thelia\Domain\Catalog\Product\Identifier\GtinSharer;
+use Thelia\Domain\Catalog\Quantity\QuantityRule;
 use Thelia\Domain\Catalog\Quantity\UnitCode;
 use Thelia\Domain\Catalog\Stock\OutOfStockPolicy;
 use Thelia\Domain\Catalog\Stock\StockSettings;
@@ -208,15 +209,19 @@ final readonly class CombinationsTabContextBuilder
     /**
      * The quantity rules of a combination as the tab shows them: the numbers written with
      * the decimal separator of the admin's language and without trailing zeros, "0,75"
-     * rather than "0.750000".
+     * rather than "0.750000". The minimum and the step are the ones the combination sells
+     * with, its own or else the ones of its product: sent back unchanged, the core keeps
+     * following the product.
      *
      * @return array{min_quantity: string, quantity_step: string, quantity_decimals: int, unit_quantity: string, reference_unit_quantity: string, unit_code: string}
      */
     private function quantityRuleFields(ProductSaleElements $pse, string $uiLocale): array
     {
+        $read = QuantityRule::catalogConstraintsOf($pse);
+
         return [
-            'min_quantity' => $this->displayed($pse->getMinQuantity() ?? '1', $uiLocale),
-            'quantity_step' => $this->displayed($pse->getQuantityStep() ?? '1', $uiLocale),
+            'min_quantity' => $this->displayed(number_format($read->minQuantity ?? 1.0, 6, '.', ''), $uiLocale),
+            'quantity_step' => $this->displayed(number_format($read->step ?? 1.0, 6, '.', ''), $uiLocale),
             'quantity_decimals' => (int) $pse->getQuantityDecimals(),
             'unit_quantity' => $this->displayed($pse->getUnitQuantity(), $uiLocale),
             'reference_unit_quantity' => $this->displayed($pse->getReferenceUnitQuantity(), $uiLocale),
