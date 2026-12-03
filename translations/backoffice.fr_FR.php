@@ -4432,7 +4432,6 @@ return [
     'No order matches: nothing is waiting to be settled.' => 'Aucune commande ne correspond : rien n\'attend un règlement.',
     'Due payments pagination' => 'Pagination de l\'échéancier',
     '%count% searches without results' => '%count% recherches sans résultat',
-    '%count% terms without results' => '%count% termes sans résultat',
     '%count% terms' => '%count% termes',
     'A term leaves this list as soon as its last search of the period finds results, after a synonym or a redirection for instance.' => 'Un terme sort de cette liste dès que sa dernière recherche de la période trouve des résultats, par exemple après la création d\'un synonyme ou d\'une redirection.',
     'Added to cart' => 'Ajout au panier',

@@ -274,7 +274,7 @@ final class SearchLogReportTest extends WebIntegrationTestCase
         self::assertStringStartsWith("'=b243cmd,", $lines[1]);
     }
 
-    public function testTheDashboardCountsTheTermsTheScreenListsOverTheSameSevenDays(): void
+    public function testTheDashboardCountsTheSearchesWithoutResultsOfTheTermsTheScreenListsOverTheSameSevenDays(): void
     {
         $before = $this->dashboardCount();
         $yesterday = (new \DateTimeImmutable('-1 day'))->format('Y-m-d H:i:s');
@@ -295,7 +295,7 @@ final class SearchLogReportTest extends WebIntegrationTestCase
 
         self::assertStringContainsString('b243recent', $terms[0]);
         self::assertSame([], array_filter($terms, static fn (string $term): bool => str_contains($term, 'b243old')), 'A search of eight days ago is out of the card.');
-        self::assertSame($before + 1, $this->dashboardCount(), 'Only b243vain is still without results this week: two searches make one term, a term found since and a search of eight days ago do not count.');
+        self::assertSame($before + 2, $this->dashboardCount(), 'Only b243vain is still without results this week and counts its two searches: a term found since and a search of eight days ago do not count.');
         self::assertCount(1, $crawler->filter('[data-testid="bo-nav-search-terms"]'));
     }
 

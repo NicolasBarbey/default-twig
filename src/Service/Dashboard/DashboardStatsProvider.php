@@ -208,7 +208,7 @@ final readonly class DashboardStatsProvider
             unsellableBundlesUrl: $this->urls->generate('admin.products.default', ['bundle' => ProductFilters::TRISTATE_WITH, 'visible' => ProductFilters::TRISTATE_WITH]),
             showSearches: null !== $searchSummary,
             topSearchedTerms: $searchSummary['terms'] ?? [],
-            searchesWithoutResults: $searchSummary['withoutResults'] ?? 0,
+            searchesWithoutResults: $searchSummary['searchesWithoutResults'] ?? 0,
             searchLogOff: $searchSummary['collectionOff'] ?? false,
         );
     }
@@ -218,7 +218,7 @@ final readonly class DashboardStatsProvider
      * the permission, on a core without the search log, or when the log cannot be read (a base
      * not yet updated), so that the home page never fails for it.
      *
-     * @return array{terms: list<array{term: string, language: string, searches: int}>, withoutResults: int, collectionOff: bool}|null
+     * @return array{terms: list<array{term: string, language: string, searches: int}>, searchesWithoutResults: int, collectionOff: bool}|null
      */
     private function searchSummary(): ?array
     {

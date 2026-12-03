@@ -140,10 +140,10 @@ final readonly class SearchLogScreens
     }
 
     /**
-     * The five top terms and the terms still without results over the same seven days as the
-     * screens the card leads to, counted the way those screens count them.
+     * The five top terms and the searches of the terms still without results over the same seven
+     * days as the screens the card leads to, counted the way those screens count them.
      *
-     * @return array{terms: list<array{term: string, language: string, searches: int}>, withoutResults: int, collectionOff: bool}
+     * @return array{terms: list<array{term: string, language: string, searches: int}>, searchesWithoutResults: int, collectionOff: bool}
      */
     public function dashboardSummary(): array
     {
@@ -163,7 +163,7 @@ final readonly class SearchLogScreens
                 'language' => $languages[$term->langId]['title'] ?? '',
                 'searches' => $term->searches,
             ], $statistics->terms($filters->forCore(), SearchLogTermOrder::Searches, true, 1, self::DASHBOARD_TERMS)->items),
-            'withoutResults' => $statistics->termsWithoutResults($filters->forCore(), 1, 1)->total,
+            'searchesWithoutResults' => $statistics->searchesWithoutResults($filters->forCore()),
             'collectionOff' => !(new SearchLogSettings())->enabled(),
         ];
     }
