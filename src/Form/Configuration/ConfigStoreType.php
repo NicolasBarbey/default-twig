@@ -37,6 +37,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\SharedCache\SharedCacheMode;
 use Thelia\Core\SharedCache\SharedCachePolicy;
+use Thelia\Domain\Catalog\Quantity\QuantityRuleMode;
 use Thelia\Domain\Catalog\Stock\StockReservationScope;
 use Thelia\Domain\Catalog\Stock\StockSettings;
 use Thelia\Domain\Checkout\Enum\GuestCheckoutMode;
@@ -231,6 +232,16 @@ final class ConfigStoreType extends AbstractType
                     $this->translator->trans('Visible — every visitor sees the prices and may buy') => PriceDisplayMode::Visible->value,
                     $this->translator->trans('Identified customers only — a visitor sees no price and is asked to sign in') => PriceDisplayMode::LoggedIn->value,
                     $this->translator->trans('On request — nobody sees a price, a price request is offered instead') => PriceDisplayMode::OnRequest->value,
+                ],
+                'placeholder' => false,
+            ])
+            ->add(QuantityRuleMode::CONFIG_KEY, ChoiceType::class, [
+                'constraints' => [new NotBlank()],
+                'label' => $this->translator->trans('A quantity the rules do not accept'),
+                'help' => $this->translator->trans('Applies wherever a quantity enters the cart: product sheet, cart, quick order and API. A quantity above the maximum is always refused, and a decrease is never raised again.'),
+                'choices' => [
+                    $this->translator->trans('Refuse — the customer is told the nearest accepted quantities and chooses one') => QuantityRuleMode::Refuse->value,
+                    $this->translator->trans('Round up — the next accepted quantity is put in the cart, and the customer is told') => QuantityRuleMode::RoundUp->value,
                 ],
                 'placeholder' => false,
             ])

@@ -194,7 +194,7 @@
                 </li>
             {% endif %}
 
-            {% if is_granted('VIEW', 'admin.pricing') %}
+            {% if is_granted('VIEW', 'admin.pricing') or is_granted('VIEW', 'admin.product') %}
                 {% set active = nav.is_section(current_path, ['/admin/pricing']) %}
                 <li class="nav-item" data-testid="bo-nav-pricing">
                     <a href="#bo-nav-pricing-collapse" data-bs-toggle="collapse" aria-expanded="{{ active ? 'true' : 'false' }}" class="nav-link bo-side-nav__toggle {{ active ? 'active' : '' }}">
@@ -203,8 +203,15 @@
                         <i class="bi bi-chevron-right ms-auto bo-side-nav__chevron" aria-hidden="true"></i>
                     </a>
                     <ul class="nav flex-column collapse {{ active ? 'show' : '' }}" id="bo-nav-pricing-collapse">
+                        {% if is_granted('VIEW', 'admin.pricing') %}
                         <li><a class="nav-link" href="{{ path('admin.pricing.price_list.list') }}" data-testid="bo-nav-pricing-price-lists">{{ 'Price lists'|trans }}</a></li>
+                        {% endif %}
+                        {% if is_granted('VIEW', 'admin.product') %}
+                        <li><a class="nav-link" href="{{ path('admin.pricing.quantity_rule.list') }}" data-testid="bo-nav-pricing-quantity-rules">{{ 'Quantity rules'|trans }}</a></li>
+                        {% endif %}
+                        {% if is_granted('VIEW', 'admin.pricing') %}
                         <li><a class="nav-link" href="{{ path('admin.pricing.catalog_restriction.list') }}" data-testid="bo-nav-pricing-catalog-restrictions">{{ 'Assortments'|trans }}</a></li>
+                        {% endif %}
                     </ul>
                 </li>
             {% endif %}

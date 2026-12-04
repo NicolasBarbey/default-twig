@@ -1,0 +1,58 @@
+<div class="card mb-3" id="quantity-defaults" data-testid="quantity-defaults-section">
+    <div class="card-header">
+        <h2 class="h5 mb-0">{{ 'Quantity rules of the product'|trans }}</h2>
+    </div>
+    <div class="card-body">
+        <p class="small text-muted">{{ 'Every combination follows these rules unless it sets its own, in the fold of its line. An empty field sets nothing: a minimum and a step of 1, no maximum, no packaging.'|trans }}</p>
+        <form method="post" action="{{ path('admin.product.quantity-defaults.save') }}" data-testid="quantity-defaults-form" data-bo-unsaved-changes-target="form">
+            <input type="hidden" name="_token" value="{{ assignToken() }}">
+            <input type="hidden" name="product_id" value="{{ product_id }}">
+            <div class="bo-quantity-rules">
+                <div class="bo-quantity-rules__field">
+                    <label class="form-label small mb-1" for="product-min-quantity">{{ 'Minimum quantity'|trans }}</label>
+                    <input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm text-end" id="product-min-quantity"
+                           name="min_quantity" value="{{ values.min_quantity }}" placeholder="1" {% if not can_edit %}disabled{% endif %} data-testid="quantity-defaults-min">
+                </div>
+                <div class="bo-quantity-rules__field">
+                    <label class="form-label small mb-1" for="product-quantity-step">{{ 'Sold by'|trans }}</label>
+                    <input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm text-end" id="product-quantity-step"
+                           name="quantity_step" value="{{ values.quantity_step }}" placeholder="1" aria-describedby="product-quantity-step-help" {% if not can_edit %}disabled{% endif %} data-testid="quantity-defaults-step">
+                    <div id="product-quantity-step-help" class="form-text">{{ 'Every quantity is a multiple of it.'|trans }}</div>
+                </div>
+                <div class="bo-quantity-rules__field">
+                    <label class="form-label small mb-1" for="product-max-quantity">{{ 'Maximum quantity'|trans }}</label>
+                    <input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm text-end" id="product-max-quantity"
+                           name="max_quantity" value="{{ values.max_quantity }}" placeholder="{{ 'None'|trans }}" {% if not can_edit %}disabled{% endif %} data-testid="quantity-defaults-max">
+                </div>
+                <div class="bo-quantity-rules__field bo-quantity-rules__field--packaging">
+                    <label class="form-label small mb-1" for="product-packaging-quantity">{{ 'Packaging of'|trans }}</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" inputmode="decimal" autocomplete="off" class="form-control text-end" id="product-packaging-quantity"
+                               name="packaging_quantity" value="{{ values.packaging_quantity }}" placeholder="{{ 'None'|trans }}" {% if not can_edit %}disabled{% endif %} data-testid="quantity-defaults-packaging-quantity">
+                        <select class="form-select" name="packaging_code" aria-label="{{ 'Kind of packaging'|trans }}" {% if not can_edit %}disabled{% endif %} data-testid="quantity-defaults-packaging-code">
+                            <option value="">{{ 'No packaging'|trans }}</option>
+                            {% for packaging in packaging_choices %}
+                                <option value="{{ packaging.code }}"{{ packaging.code == values.packaging_code ? ' selected' }}>{{ packaging.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            {% if accepted is not null %}
+                <p class="small mb-2" data-testid="quantity-defaults-accepted">
+                    <span class="fw-semibold">{{ 'Accepted quantities:'|trans }}</span> {{ accepted }}
+                </p>
+            {% endif %}
+            <p class="form-text mb-2" data-testid="quantity-defaults-mode">
+                {{ rounds_up
+                    ? 'Another quantity is rounded up to the next accepted one, as the store configuration asks.'|trans
+                    : 'Another quantity is refused, as the store configuration asks.'|trans }}
+            </p>
+            {% if can_edit %}
+                <button type="submit" class="btn btn-primary btn-sm" data-testid="quantity-defaults-submit">
+                    <i class="bi bi-check2" aria-hidden="true"></i> {{ 'Save'|trans }}
+                </button>
+            {% endif %}
+        </form>
+    </div>
+</div>

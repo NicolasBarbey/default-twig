@@ -3006,7 +3006,8 @@ tr.bo-order-row--urgent {
         }
 
         .bo-combinations-grid__more-fields > div.bo-combinations-grid__stock-policy,
-        .bo-quantity-rules__note {
+        .bo-quantity-rules__note,
+        .bo-quantity-rules > .bo-quantity-rules__field--packaging {
             grid-column: 1 / -1;
         }
     }
@@ -3660,6 +3661,37 @@ form[data-bo-unsaved-changes-dirty] .bo-group-prices__discard {
 .bo-quantity-rules__field {
     width: 11rem;
     max-width: 100%;
+}
+
+.bo-quantity-rule-items {
+    > thead > tr > th,
+    > tbody > tr > td {
+        white-space: normal;
+    }
+
+    > tbody > tr > td:last-child {
+        white-space: nowrap;
+    }
+
+    .form-control {
+        width: 5.5rem;
+    }
+
+    .input-group > .form-control {
+        flex: 0 0 4.5rem;
+    }
+
+    .input-group > .form-select {
+        min-width: 7.5rem;
+    }
+}
+
+.bo-quantity-rules__field--packaging {
+    width: 18rem;
+
+    .input-group > .form-control {
+        flex: 0 0 5rem;
+    }
 }
 
 // ---------- Reports: conversion funnel ----------

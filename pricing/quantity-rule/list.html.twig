@@ -1,0 +1,123 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Quantity rules'|trans }}{% endblock %}
+{% block body_testid %}pricing-quantity-rules{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Quantity rules'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid" data-testid="quantity-rules-page">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h1 class="h3 mb-0">{{ 'Quantity rules'|trans }}</h1>
+            {% if can_write and is_granted('CREATE', 'admin.product') %}
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quantity-rule-create-modal" data-testid="quantity-rule-create-button">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'Add a quantity rule set'|trans }}
+                </button>
+            {% endif %}
+        </div>
+
+        <p class="text-muted">
+            {{ 'A quantity rule set replaces, for its customers, the minimum, the step, the maximum and the packaging of some products and combinations. A value left empty keeps the catalogue value. The sets are looked up by priority, the smallest first; the first set that has a line for a combination, or for its product, applies. On a tie, the set assigned to the customer comes first, then the one assigned to the company, then the one assigned to the group, then the oldest.'|trans }}
+        </p>
+
+        <form method="get" action="{{ path('admin.pricing.quantity_rule.list') }}" class="row g-2 mb-3" data-testid="quantity-rules-filters">
+            <div class="col-md-6">
+                <label class="form-label" for="quantity-rule-filter-q">{{ 'Code or title'|trans }}</label>
+                <input type="search" name="q" id="quantity-rule-filter-q" class="form-control" value="{{ filters.q }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="quantity-rule-filter-active">{{ 'Active'|trans }}</label>
+                <select name="active" id="quantity-rule-filter-active" class="form-select">
+                    <option value="">{{ 'All'|trans }}</option>
+                    <option value="1"{% if filters.active is same as(true) %} selected{% endif %}>{{ 'Yes'|trans }}</option>
+                    <option value="0"{% if filters.active is same as(false) %} selected{% endif %}>{{ 'No'|trans }}</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary w-100">{{ 'Filter'|trans }}</button>
+            </div>
+        </form>
+
+        <p class="text-body-secondary small" data-testid="quantity-rules-total">{{ '%count% quantity rule set(s)'|trans({'%count%': total}) }}</p>
+
+        {{ component('BoDataTable', {
+            id: 'quantity-rules',
+            columns: [
+                column('id', 'ID'|trans, 'start', 'id', hideBelow: 'md'),
+                column('code', 'Code'|trans, 'start', 'code'),
+                column('title', 'Title'|trans, 'start', 'title', hideBelow: 'md'),
+                column('priority', 'Priority'|trans, 'end', 'priority'),
+                column_badge('active', 'Active'|trans, { active: 'success', inactive: 'secondary' }, 'center', 'active_label'),
+                column('items', 'Lines'|trans, 'end'),
+                column('assignments', 'Assignments'|trans, 'end', hideBelow: 'md'),
+                column_actions('_actions', 'Actions'|trans),
+            ],
+            rows: rows,
+            emptyMessage: 'No quantity rule set matches.'|trans,
+            sortField: sort_field,
+            sortDirection: sort_direction,
+        }) }}
+
+        {% if last_page > 1 %}
+            {{ component('BoPagination', {
+                route: 'admin.pricing.quantity_rule.list',
+                currentPage: current_page,
+                lastPage: last_page,
+                routeParams: { q: filters.q ?: null, active: filters.active is same as(true) ? 1 : (filters.active is same as(false) ? 0 : null), order: sort_field, direction: sort_direction },
+                ariaLabel: 'Quantity rules pagination'|trans,
+                testid: 'quantity-rules-pagination',
+            }) }}
+        {% endif %}
+    </div>
+
+    {% if can_write %}
+    {% component 'BoCreateDialog' with {
+        id: 'quantity-rule-create-modal',
+        title: 'Create a new quantity rule set',
+        form: create_form,
+        formAction: path('admin.pricing.quantity_rule.create'),
+        submitLabel: 'Create',
+        testid: 'quantity-rule-create',
+        size: '',
+    } %}
+        {% block fields %}
+            <div class="mb-3">
+                {{ form_label(create_form.code) }}
+                {{ form_widget(create_form.code, { attr: { class: 'form-control' } }) }}
+                <div class="form-text">{{ 'The name a deployment or an API caller refers to the set by. Letters, digits, dots, dashes and underscores.'|trans }}</div>
+            </div>
+            <div class="mb-3">
+                {{ form_label(create_form.title) }}
+                {{ form_widget(create_form.title, { attr: { class: 'form-control' } }) }}
+            </div>
+            <div class="mb-3">
+                {{ form_label(create_form.priority) }}
+                {{ form_widget(create_form.priority, { attr: { class: 'form-control' } }) }}
+                <div class="form-text">{{ 'The smallest number is looked up first.'|trans }}</div>
+            </div>
+            <div class="form-check mb-3">
+                {{ form_widget(create_form.active, { attr: { class: 'form-check-input' } }) }}
+                {{ form_label(create_form.active, null, { label_attr: { class: 'form-check-label' } }) }}
+            </div>
+            {{ form_widget(create_form.locale) }}
+        {% endblock %}
+    {% endcomponent %}
+
+    {{ component('BoConfirmDialog', {
+        id: 'quantity-rule-delete-modal',
+        title: 'Delete quantity rule set',
+        formAction: path('admin.pricing.quantity_rule.delete'),
+        message: 'Do you really want to delete this quantity rule set? Its lines and its assignments are deleted with it.',
+        testid: 'quantity-rule-delete',
+        prefillTrigger: 'data-quantity-rule-id',
+        prefillInput: 'quantity_rule_id',
+    }) }}
+    {% endif %}
+{% endblock %}

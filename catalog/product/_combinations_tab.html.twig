@@ -404,7 +404,7 @@
                                                 </fieldset>
                                                 <fieldset class="bo-combinations-grid__fold-section" data-testid="combinations-fold-quantities-{{ row.id }}">
                                                     <legend>{{ 'Quantities and units'|trans }}</legend>
-                                                    {{ include('@BackOfficeDefaultTwig/catalog/product/_combination_quantity_rules.html.twig', { rule: row, unit_choices: unit_choices, decimals_choices: decimals_choices }, with_context = false) }}
+                                                    {{ include('@BackOfficeDefaultTwig/catalog/product/_combination_quantity_rules.html.twig', { rule: row, unit_choices: unit_choices, decimals_choices: decimals_choices, packaging_choices: packaging_choices|default([]) }, with_context = false) }}
                                                 </fieldset>
                                                 <fieldset class="bo-combinations-grid__fold-section" data-testid="combinations-fold-identifiers-{{ row.id }}">
                                                     <legend>{{ 'Identifiers'|trans }}</legend>
@@ -688,6 +688,8 @@
             {% endif %}
         </div>
     </div>
+
+    {{ render(controller('BackOfficeDefaultTwigBundle\\Controller\\Catalog\\ProductQuantityDefaultsController::panel', { product_id: product.id })) }}
 
     {{ include('@BackOfficeDefaultTwig/catalog/product/_other_prices.html.twig') }}
 
