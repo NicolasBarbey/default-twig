@@ -36,6 +36,7 @@ use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\SharedCache\SharedCacheMode;
 use Thelia\Core\SharedCache\SharedCachePolicy;
+use Thelia\Domain\Catalog\Quantity\QuantityRuleMode;
 use Thelia\Domain\Catalog\Stock\StockSettings;
 use Thelia\Domain\Checkout\Enum\GuestCheckoutMode;
 use Thelia\Domain\Localization\VisitorCountry\VisitorCountrySettings;
@@ -184,6 +185,7 @@ final class ConfigStoreController
             'guest_checkout_mode' => ConfigQuery::read('guest_checkout_mode', GuestCheckoutMode::Disabled->value),
             'admin_two_factor_required' => (string) ConfigQuery::read('admin_two_factor_required', '0'),
             'price_display_mode' => PriceDisplayMode::fromShopConfiguration()->value,
+            QuantityRuleMode::CONFIG_KEY => QuantityRuleMode::fromConfig(ConfigQuery::read(QuantityRuleMode::CONFIG_KEY))->value,
             'shared_cache_mode' => SharedCacheMode::fromShopConfiguration()->value,
             'shared_cache_ttl' => (string) SharedCachePolicy::ttl(),
             StockSettings::RESERVATION_ENABLED => $stock->reservationEnabled() ? '1' : '0',

@@ -20,6 +20,9 @@ use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Exception\PropelException;
 use Thelia\Domain\Catalog\Product\Identifier\GtinDuplicateFinder;
 use Thelia\Domain\Catalog\Product\Identifier\GtinSharer;
+use Thelia\Domain\Catalog\Quantity\InvalidQuantityRuleException;
+use Thelia\Domain\Catalog\Quantity\PackagingCode;
+use Thelia\Domain\Catalog\Quantity\QuantityConstraints;
 use Thelia\Domain\Catalog\Quantity\QuantityRule;
 use Thelia\Domain\Catalog\Quantity\UnitCode;
 use Thelia\Domain\Catalog\Stock\OutOfStockPolicy;
@@ -48,6 +51,7 @@ final readonly class CombinationsTabContextBuilder
         private CombinationDisplayOrder $displayOrder = new CombinationDisplayOrder(),
         private StockSettings $stockSettings = new StockSettings(),
         private ?CombinationSellableReader $sellableReader = null,
+        private ?AcceptedQuantities $acceptedQuantities = null,
     ) {
     }
 
@@ -66,7 +70,8 @@ final readonly class CombinationsTabContextBuilder
      *     unlimited_policy: int,
      *     default_low_stock_threshold: float,
      *     unit_choices: list<array{code: string, label: string, symbol: string}>,
-     *     decimals_choices: list<int>
+     *     decimals_choices: list<int>,
+     *     packaging_choices: list<array{code: string, label: string}>
      * }
      */
     public function build(Product $product, ?int $currencyId = null, ?string $uiLocale = null): array
@@ -167,6 +172,7 @@ final readonly class CombinationsTabContextBuilder
             'product_brand_title' => $this->productBrandTitle($product, $locale),
             'unit_choices' => $this->unitChoices($uiLocale),
             'decimals_choices' => [0, 1, 2, 3],
+            'packaging_choices' => $this->packagingChoices($uiLocale),
         ];
     }
 
@@ -209,19 +215,39 @@ final readonly class CombinationsTabContextBuilder
     /**
      * The quantity rules of a combination as the tab shows them: the numbers written with
      * the decimal separator of the admin's language and without trailing zeros, "0,75"
-     * rather than "0.750000". The minimum and the step are the ones the combination sells
-     * with, its own or else the ones of its product: sent back unchanged, the core keeps
-     * following the product.
+     * rather than "0.750000". The constraints are the ones the combination sells with, its
+     * own or else the ones of its product: sent back unchanged, the combination keeps
+     * following the product. `own_quantity_constraints` names those it sets itself.
      *
-     * @return array{min_quantity: string, quantity_step: string, quantity_decimals: int, unit_quantity: string, reference_unit_quantity: string, unit_code: string}
+     * @return array{min_quantity: string, quantity_step: string, max_quantity: string, packaging_quantity: string, packaging_code: string, accepted_quantities: ?string, own_quantity_constraints: array<string, bool>, product_quantity_constraints: array<string, string>, quantity_decimals: int, unit_quantity: string, reference_unit_quantity: string, unit_code: string}
      */
     private function quantityRuleFields(ProductSaleElements $pse, string $uiLocale): array
     {
-        $read = QuantityRule::catalogConstraintsOf($pse);
+        $own = QuantityConstraints::fromProductSaleElements($pse);
+        $ofProduct = QuantityConstraints::fromProduct($pse->getProduct());
+        $read = QuantityConstraintsSubmission::sellingConstraintsOf($pse);
 
         return [
             'min_quantity' => $this->displayed(number_format($read->minQuantity ?? 1.0, 6, '.', ''), $uiLocale),
             'quantity_step' => $this->displayed(number_format($read->step ?? 1.0, 6, '.', ''), $uiLocale),
+            'max_quantity' => $this->displayedNumber($read->maxQuantity, $uiLocale),
+            'packaging_quantity' => $this->displayedNumber($read->packagingQuantity, $uiLocale),
+            'packaging_code' => (string) $read->packagingCode?->value,
+            'accepted_quantities' => $this->acceptedOf($pse, $uiLocale),
+            'own_quantity_constraints' => [
+                'min_quantity' => null !== $own->minQuantity,
+                'quantity_step' => null !== $own->step,
+                'max_quantity' => null !== $own->maxQuantity,
+                'packaging' => null !== $own->packagingQuantity || null !== $own->packagingCode,
+            ],
+            'product_quantity_constraints' => [
+                'min_quantity' => $this->displayed(number_format($ofProduct->minQuantity ?? 1.0, 6, '.', ''), $uiLocale),
+                'quantity_step' => $this->displayed(number_format($ofProduct->step ?? 1.0, 6, '.', ''), $uiLocale),
+                'max_quantity' => $this->displayedNumber($ofProduct->maxQuantity, $uiLocale),
+                'packaging_quantity' => $this->displayedNumber($ofProduct->packagingQuantity, $uiLocale),
+                'packaging_code' => (string) $ofProduct->packagingCode?->value,
+                'packaging' => null === $ofProduct->packagingQuantity ? '' : trim($this->displayedNumber($ofProduct->packagingQuantity, $uiLocale).' '.($ofProduct->packagingCode?->label($uiLocale) ?? '')),
+            ],
             'quantity_decimals' => (int) $pse->getQuantityDecimals(),
             'unit_quantity' => $this->displayed($pse->getUnitQuantity(), $uiLocale),
             'reference_unit_quantity' => $this->displayed($pse->getReferenceUnitQuantity(), $uiLocale),
@@ -269,6 +295,24 @@ final readonly class CombinationsTabContextBuilder
         return max(0.0, $row['quantity_decimals'] > 0 ? $available : floor($available));
     }
 
+    private function acceptedOf(ProductSaleElements $pse, string $uiLocale): ?string
+    {
+        if (null === $this->acceptedQuantities) {
+            return null;
+        }
+
+        try {
+            return $this->acceptedQuantities->of(QuantityRule::ofCatalog($pse), $uiLocale);
+        } catch (InvalidQuantityRuleException) {
+            return null;
+        }
+    }
+
+    private function displayedNumber(?float $quantity, string $uiLocale): string
+    {
+        return null === $quantity ? '' : $this->displayed(number_format($quantity, 6, '.', ''), $uiLocale);
+    }
+
     private function displayed(?string $decimalColumn, string $uiLocale): string
     {
         if ($decimalColumn === null || trim($decimalColumn) === '') {
@@ -279,6 +323,17 @@ final readonly class CombinationsTabContextBuilder
         $separator = (new \NumberFormatter($uiLocale, \NumberFormatter::DECIMAL))->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL);
 
         return str_replace('.', $separator !== '' ? $separator : '.', $written);
+    }
+
+    /**
+     * @return list<array{code: string, label: string}>
+     */
+    private function packagingChoices(string $uiLocale): array
+    {
+        return array_map(
+            static fn (PackagingCode $packaging): array => ['code' => $packaging->value, 'label' => $packaging->label($uiLocale)],
+            PackagingCode::cases(),
+        );
     }
 
     /**

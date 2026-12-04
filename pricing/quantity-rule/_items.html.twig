@@ -1,0 +1,167 @@
+{% macro fields(values, packaging_choices, form_id, prefix, can_edit) %}
+    <td class="text-end"><input {% if form_id %}form="{{ form_id }}" {% endif %}type="text" inputmode="decimal" autocomplete="off" name="min_quantity" value="{{ values.min_quantity|default("") }}" placeholder="{{ 'Catalogue'|trans }}" class="form-control form-control-sm text-end" aria-label="{{ 'Minimum quantity'|trans }}"{% if not can_edit %} disabled{% endif %} data-testid="{{ prefix }}-min"></td>
+    <td class="text-end"><input {% if form_id %}form="{{ form_id }}" {% endif %}type="text" inputmode="decimal" autocomplete="off" name="quantity_step" value="{{ values.quantity_step|default("") }}" placeholder="{{ 'Catalogue'|trans }}" class="form-control form-control-sm text-end" aria-label="{{ 'Sold by'|trans }}"{% if not can_edit %} disabled{% endif %} data-testid="{{ prefix }}-step"></td>
+    <td class="text-end"><input {% if form_id %}form="{{ form_id }}" {% endif %}type="text" inputmode="decimal" autocomplete="off" name="max_quantity" value="{{ values.max_quantity|default("") }}" placeholder="{{ 'Catalogue'|trans }}" class="form-control form-control-sm text-end" aria-label="{{ 'Maximum quantity'|trans }}"{% if not can_edit %} disabled{% endif %} data-testid="{{ prefix }}-max"></td>
+    <td>
+        <div class="input-group input-group-sm flex-nowrap">
+            <input {% if form_id %}form="{{ form_id }}" {% endif %}type="text" inputmode="decimal" autocomplete="off" name="packaging_quantity" value="{{ values.packaging_quantity|default("") }}" placeholder="{{ 'Catalogue'|trans }}" class="form-control text-end" aria-label="{{ 'Packaging of'|trans }}"{% if not can_edit %} disabled{% endif %} data-testid="{{ prefix }}-packaging-quantity">
+            <select {% if form_id %}form="{{ form_id }}" {% endif %}name="packaging_code" class="form-select" aria-label="{{ 'Kind of packaging'|trans }}"{% if not can_edit %} disabled{% endif %} data-testid="{{ prefix }}-packaging-code">
+                <option value="">{{ 'Catalogue'|trans }}</option>
+                {% for packaging in packaging_choices %}
+                    <option value="{{ packaging.code }}"{{ packaging.code == values.packaging_code|default("") ? ' selected' }}>{{ packaging.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </td>
+{% endmacro %}
+
+<div data-testid="quantity-rule-items">
+    <p class="text-muted small">{{ 'A line sets the quantities of a product, for all its combinations, or of one combination; the line of a combination wins over the line of its product. An empty field keeps the catalogue value. A line must leave every combination it targets sellable.'|trans }}</p>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-end mb-3">
+        <form method="get" action="{{ path('admin.pricing.quantity_rule.view', { quantity_rule_id: quantity_rule.id }) }}" class="row g-2" data-testid="quantity-rule-items-search">
+            <input type="hidden" name="tab" value="items">
+            <div class="col-auto">
+                <label class="form-label" for="quantity-rule-items-q">{{ 'Reference of the combination or of the product'|trans }}</label>
+                <input type="search" name="q" id="quantity-rule-items-q" class="form-control" value="{{ search }}">
+            </div>
+            <div class="col-auto d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary">{{ 'Search'|trans }}</button>
+            </div>
+        </form>
+    </div>
+
+    <p class="text-body-secondary small" data-testid="quantity-rule-items-total">{{ '%count% line(s)'|trans({'%count%': items_total}) }}</p>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle bo-quantity-rule-items" data-testid="quantity-rule-items-table">
+            <thead>
+                <tr>
+                    <th>{{ 'Target'|trans }}</th>
+                    <th>{{ 'Product'|trans }}</th>
+                    <th class="text-end">{{ 'Minimum quantity'|trans }}</th>
+                    <th class="text-end">{{ 'Sold by'|trans }}</th>
+                    <th class="text-end">{{ 'Maximum quantity'|trans }}</th>
+                    <th>{{ 'Packaging'|trans }}</th>
+                    <th>{{ 'Accepted quantities'|trans }}</th>
+                    <th class="text-end">{{ 'Actions'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in items %}
+                    {% set form_id = 'quantity-rule-item-form-' ~ line.id %}
+                    <tr data-testid="quantity-rule-item-{{ line.id }}">
+                        <td>
+                            {% if line.isCombination %}
+                                <code>{{ line.reference }}</code> <span class="badge text-bg-secondary">{{ 'Combination'|trans }}</span>
+                            {% else %}
+                                <code>{{ line.reference }}</code> <span class="badge text-bg-info">{{ 'Whole product'|trans }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ line.productReference }}{% if line.productTitle %} - {{ line.productTitle }}{% endif %}</td>
+                        {{ _self.fields(line.values, packaging_choices, form_id, 'quantity-rule-item-' ~ line.id, can_update) }}
+                        <td class="small" data-testid="quantity-rule-item-accepted-{{ line.id }}">{{ line.accepted ?? '' }}</td>
+                        <td class="text-end text-nowrap">
+                            {% if can_update %}
+                                <form id="{{ form_id }}" method="post" action="{{ path('admin.pricing.quantity_rule.item_update', { quantity_rule_id: quantity_rule.id, item_id: line.id }) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ assignToken() }}">
+                                    <input type="hidden" name="q" value="{{ search }}">
+                                    <input type="hidden" name="page" value="{{ current_page }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="quantity-rule-item-save-{{ line.id }}">{{ 'Save'|trans }}</button>
+                                </form>
+                            {% endif %}
+                            {% if can_delete %}
+                                <form method="post" action="{{ path('admin.pricing.quantity_rule.item_delete', { quantity_rule_id: quantity_rule.id, item_id: line.id }) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ assignToken() }}">
+                                    <input type="hidden" name="q" value="{{ search }}">
+                                    <input type="hidden" name="page" value="{{ current_page }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="quantity-rule-item-delete-{{ line.id }}">{{ 'Delete'|trans }}</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="text-muted text-center py-3">{{ 'No line matches.'|trans }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if last_page > 1 %}
+        {{ component('BoPagination', {
+            route: 'admin.pricing.quantity_rule.view',
+            currentPage: current_page,
+            lastPage: last_page,
+            routeParams: { quantity_rule_id: quantity_rule.id, tab: 'items', q: search ?: null },
+            ariaLabel: 'Quantity rule lines pagination'|trans,
+            testid: 'quantity-rule-items-pagination',
+        }) }}
+    {% endif %}
+
+    {% if can_create %}
+        <div class="card mt-3" data-testid="quantity-rule-item-add">
+            <div class="card-header"><h2 class="h5 mb-0">{{ 'Add a line'|trans }}</h2></div>
+            <div class="card-body">
+                <form method="get" action="{{ path('admin.pricing.quantity_rule.view', { quantity_rule_id: quantity_rule.id }) }}" class="row g-2 align-items-end" data-testid="quantity-rule-product-search">
+                    <input type="hidden" name="tab" value="items">
+                    <div class="col-md-8">
+                        <label class="form-label" for="quantity-rule-product-search">{{ 'Find a product (reference or title)'|trans }}</label>
+                        <input type="search" id="quantity-rule-product-search" name="product_search" class="form-control" value="{{ product_search }}" minlength="{{ product_search_minimum }}" autocomplete="off">
+                        <div class="form-text">{{ '%minimum% characters at least, %limit% results at most.'|trans({'%minimum%': product_search_minimum, '%limit%': product_search_limit}) }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-outline-primary w-100">{{ 'Search'|trans }}</button>
+                    </div>
+                </form>
+
+                {% if product_search_too_short %}
+                    <p class="text-warning mt-2" data-testid="quantity-rule-product-search-short">{{ 'Type at least %minimum% characters.'|trans({'%minimum%': product_search_minimum}) }}</p>
+                {% elseif product_search != '' %}
+                    <ul class="list-group mt-3" data-testid="quantity-rule-product-results">
+                        {% for found in product_results %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center" data-testid="quantity-rule-product-result-{{ found.id }}">
+                                <span>{{ found.label }}</span>
+                                <a class="btn btn-sm btn-primary" href="{{ path('admin.pricing.quantity_rule.view', { quantity_rule_id: quantity_rule.id, tab: 'items', product_search: product_search, pick_product: found.id }) }}#quantity-rule-item-picked" data-testid="quantity-rule-product-pick-{{ found.id }}">{{ 'Choose'|trans }}</a>
+                            </li>
+                        {% else %}
+                            <li class="list-group-item text-muted">{{ 'No product matches.'|trans }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                {% if picked_product %}
+                    <form method="post" action="{{ path('admin.pricing.quantity_rule.item_add', { quantity_rule_id: quantity_rule.id }) }}" class="mt-3" id="quantity-rule-item-picked" data-testid="quantity-rule-item-add-form">
+                        <input type="hidden" name="_token" value="{{ assignToken() }}">
+                        <input type="hidden" name="q" value="{{ search }}">
+                        <input type="hidden" name="product_id" value="{{ picked_product.id }}">
+                        <div class="mb-3">
+                            <label class="form-label" for="quantity-rule-item-add-target">{{ 'Quantities of product %reference%'|trans({'%reference%': picked_product.reference}) }}</label>
+                            <select id="quantity-rule-item-add-target" name="pse_id" class="form-select" data-testid="quantity-rule-item-add-target">
+                                <option value="">{{ 'Whole product (every combination)'|trans }}</option>
+                                {% for combination in picked_product.combinations %}
+                                    <option value="{{ combination.id }}">{{ 'Combination %reference%'|trans({'%reference%': combination.reference}) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-2 bo-quantity-rule-items">
+                                <thead>
+                                    <tr>
+                                        <th class="text-end">{{ 'Minimum quantity'|trans }}</th>
+                                        <th class="text-end">{{ 'Sold by'|trans }}</th>
+                                        <th class="text-end">{{ 'Maximum quantity'|trans }}</th>
+                                        <th>{{ 'Packaging'|trans }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>{{ _self.fields({}, packaging_choices, null, 'quantity-rule-item-add', true) }}</tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="submit" class="btn btn-primary" data-testid="quantity-rule-item-add-submit"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'Add'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>

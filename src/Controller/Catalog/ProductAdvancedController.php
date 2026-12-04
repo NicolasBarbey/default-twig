@@ -22,6 +22,7 @@ use BackOfficeDefaultTwigBundle\Service\Product\CombinationIdentifierNotices;
 use BackOfficeDefaultTwigBundle\Service\Product\CombinationPositionMover;
 use BackOfficeDefaultTwigBundle\Service\Product\CombinationsTabContextBuilder;
 use BackOfficeDefaultTwigBundle\Service\Product\GroupPricesContextBuilder;
+use BackOfficeDefaultTwigBundle\Service\Product\QuantityConstraintsSubmission;
 use BackOfficeDefaultTwigBundle\Service\Product\QuantityRuleSubmission;
 use BackOfficeDefaultTwigBundle\Service\Product\ReferencePriceLineWriter;
 use BackOfficeDefaultTwigBundle\Service\Product\ReferenceUnitPricePresenter;
@@ -125,6 +126,7 @@ final class ProductAdvancedController
         private readonly RequestStack $requestStack,
         private readonly RestrictedAdminGuard $restricted,
         private readonly QuantityRuleSubmission $quantityRules,
+        private readonly QuantityConstraintsSubmission $quantityConstraints,
         private readonly ReferenceUnitPriceCalculator $referenceUnitPrices,
         private readonly ReferenceUnitPricePresenter $referenceUnitPricePresenter,
         private readonly ReferencePriceLineWriter $referencePriceLines,
@@ -857,6 +859,10 @@ final class ProductAdvancedController
         $restockDates = $form->all('restock_date');
         $lowStockThresholds = $form->all('low_stock_threshold');
         $combinationIds = $this->combinationIdsOf($product);
+        $combinations = [];
+        foreach (ProductSaleElementsQuery::create()->filterByProductId($productId)->find() as $combination) {
+            $combinations[(int) $combination->getId()] = $combination;
+        }
         $saved = [];
 
         $unpriced = [];
@@ -893,6 +899,7 @@ final class ProductAdvancedController
             // Rules the core cannot accept cost their own row only, like a refused code.
             try {
                 $quantityRule = $this->quantityRules->fromGrid($form, $pseId);
+                $quantityConstraints = isset($combinations[$pseId]) ? $this->quantityConstraints->fromGrid($form, $combinations[$pseId], $quantityRule) : null;
             } catch (InvalidQuantityRuleException|UnreadableQuantityException|UnknownUnitCodeException $refusal) {
                 $this->identifierNotices->refusedRow($this->referenceOf($reference, $pseId), $refusal);
                 continue;
@@ -916,6 +923,7 @@ final class ProductAdvancedController
                 ->setMpn($mpn !== null ? (string) $mpn : null)
                 ->setManufacturerBrandId($manufacturerBrand !== null ? (int) $manufacturerBrand : null)
                 ->setQuantityRule($quantityRule)
+                ->setQuantityConstraints($quantityConstraints)
                 ->setTaxRuleId($taxRule)
                 ->setFromDefaultCurrency($useExchangeRate);
             $stockSettings->applyTo($event);

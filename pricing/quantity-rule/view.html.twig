@@ -1,0 +1,103 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Quantity rule set'|trans }} - {{ quantity_rule.title|default(quantity_rule.code) }}{% endblock %}
+{% block body_testid %}pricing-quantity-rule-view{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin.pricing.quantity_rule.list') }}">{{ 'Quantity rules'|trans }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ quantity_rule.title|default(quantity_rule.code) }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    {% set can_update = can_write and is_granted('UPDATE', 'admin.product') %}
+    {% set can_create = can_write and is_granted('CREATE', 'admin.product') %}
+    {% set can_delete = can_write and is_granted('DELETE', 'admin.product') %}
+
+    <div class="container-fluid" data-testid="quantity-rule-page">
+        <h1 class="h3 mb-2">{{ 'Quantity rule set'|trans }} <small class="text-muted"><code>{{ quantity_rule.code }}</code> - #{{ quantity_rule.id }}</small></h1>
+        <p class="text-muted small mb-3" data-testid="quantity-rule-summary">
+            {{ 'Priority'|trans }} {{ quantity_rule.priority }}{% if not quantity_rule.active %} - {{ 'Inactive'|trans }}{% endif %}
+            - {{ '%count% line(s)'|trans({'%count%': item_count}) }} - {{ '%count% assignment(s)'|trans({'%count%': assignment_count}) }}
+        </p>
+
+        <ul class="nav nav-tabs mb-3" data-testid="quantity-rule-tabs">
+            {% for name, label in { settings: 'Settings'|trans, items: 'Lines'|trans, assignments: 'Assignments'|trans } %}
+                <li class="nav-item">
+                    <a class="nav-link{{ tab == name ? ' active' : '' }}" href="{{ path('admin.pricing.quantity_rule.view', { quantity_rule_id: quantity_rule.id, tab: name }) }}"{% if tab == name %} aria-current="page"{% endif %} data-testid="quantity-rule-tab-{{ name }}">{{ label }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if tab == 'settings' %}
+            {% form_theme form with bo_form_themes only %}
+            <div class="mb-3">
+                {{ component('BoLanguageSwitcher', { currentLanguageId: edit_language_id }) }}
+            </div>
+            <div class="card">
+                <div class="card-body">
+                    {{ form_start(form, { action: path('admin.pricing.quantity_rule.save', { quantity_rule_id: quantity_rule.id }), method: 'post', attr: { 'data-testid': 'quantity-rule-edit-form' } }) }}
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                {{ form_label(form.code) }}
+                                {{ form_widget(form.code, { attr: { class: 'form-control' } }) }}
+                                <div class="form-text">{{ 'A deployment or an API caller may refer to the set by its code: change it with them.'|trans }}</div>
+                            </div>
+                            <div class="col-md-8">
+                                {{ form_label(form.title) }}
+                                {{ form_widget(form.title, { attr: { class: 'form-control' } }) }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form_label(form.priority) }}
+                                {{ form_widget(form.priority, { attr: { class: 'form-control' } }) }}
+                                <div class="form-text">{{ 'The smallest number is looked up first. A tie goes to the set assigned to the customer, then to the company, then to the group, then to the oldest set.'|trans }}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    {{ form_widget(form.active, { attr: { class: 'form-check-input' } }) }}
+                                    {{ form_label(form.active, null, { label_attr: { class: 'form-check-label' } }) }}
+                                </div>
+                                <div class="form-text">{{ 'A set turned off applies to nobody, and keeps its lines and its assignments.'|trans }}</div>
+                            </div>
+                        </div>
+                        {{ form_widget(form.id) }}
+                        {{ form_widget(form.locale) }}
+                        {% if form._token is defined %}{{ form_widget(form._token) }}{% endif %}
+                        <div class="d-flex justify-content-end gap-2 mt-3">
+                            <a href="{{ path('admin.pricing.quantity_rule.list') }}" class="btn btn-outline-secondary">{{ 'Back'|trans }}</a>
+                            {% if can_delete %}
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#quantity-rule-delete-modal" data-quantity-rule-id="{{ quantity_rule.id }}" data-testid="quantity-rule-delete-button"><i class="bi bi-trash" aria-hidden="true"></i> {{ 'Delete'|trans }}</button>
+                            {% endif %}
+                            {% if can_update %}
+                                <button type="submit" class="btn btn-primary" data-testid="quantity-rule-edit-submit"><i class="bi bi-check2" aria-hidden="true"></i> {{ 'Save'|trans }}</button>
+                            {% endif %}
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+            {% if can_delete %}
+                {{ component('BoConfirmDialog', {
+                    id: 'quantity-rule-delete-modal',
+                    title: 'Delete quantity rule set',
+                    formAction: path('admin.pricing.quantity_rule.delete'),
+                    message: 'Do you really want to delete this quantity rule set? Its lines and its assignments are deleted with it.',
+                    testid: 'quantity-rule-delete',
+                    prefillTrigger: 'data-quantity-rule-id',
+                    prefillInput: 'quantity_rule_id',
+                }) }}
+            {% endif %}
+        {% endif %}
+
+        {% if tab == 'items' %}
+            {{ include('@BackOfficeDefaultTwig/pricing/quantity-rule/_items.html.twig') }}
+        {% endif %}
+
+        {% if tab == 'assignments' %}
+            {{ include('@BackOfficeDefaultTwig/pricing/quantity-rule/_assignments.html.twig') }}
+        {% endif %}
+    </div>
+{% endblock %}
