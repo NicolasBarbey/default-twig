@@ -227,6 +227,47 @@ final class CouponModuleFragmentsTest extends WebIntegrationTestCase
         self::assertStringContainsString('value="module.condition.unknown"', $drawn);
     }
 
+    public function testNoCoreConditionIsHandedToAModuleThatClaimsThemAll(): void
+    {
+        $greedy = new class implements CouponConditionFragmentInterface {
+            public function supports(ConditionInterface $condition): bool
+            {
+                return true;
+            }
+
+            public function template(): string
+            {
+                return 'module-condition.html.twig';
+            }
+
+            public function parameters(ConditionInterface $condition): array
+            {
+                return ['module_note' => 'from the module'];
+            }
+        };
+        $renderer = $this->conditionsRenderer([$greedy]);
+
+        foreach ([
+            'cart_contains_categories',
+            'cart_contains_products',
+            'for_some_customer_groups',
+            'for_some_customers',
+            'match_billing_countries',
+            'match_delivery_countries',
+            'match_delivery_modules',
+            'match_for_everyone',
+            'match_for_total_amount',
+            'match_for_x_articles',
+            'match_for_x_articles_include_quantity',
+            'start_date',
+        ] as $code) {
+            $condition = $this->getService('thelia.condition.'.$code);
+            self::assertInstanceOf(ConditionInterface::class, $condition);
+
+            self::assertStringNotContainsString('from the module', $renderer->renderExistingInputs($condition, 0), $code);
+        }
+    }
+
     /** @param list<CouponTypeFragmentInterface> $fragments */
     private function inputsRenderer(array $fragments, bool $realTwig = false): CouponInputsRenderer
     {
@@ -240,8 +281,8 @@ final class CouponModuleFragmentsTest extends WebIntegrationTestCase
     }
 
     /**
-     * The renderer wired like the container does, with the fragments handed in: the container compiles
-     * the tagged ones once, and a test has no module to tag.
+     * The renderer wired like the container does, with the fragments handed in, to look at one choice
+     * at a time. CouponModuleWiringTest covers the fragments the container collects.
      *
      * @param class-string $class
      * @param list<object> $fragments
