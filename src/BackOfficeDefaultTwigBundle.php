@@ -38,6 +38,12 @@ final class BackOfficeDefaultTwigBundle extends AbstractBundle
             PassConfig::TYPE_BEFORE_OPTIMIZATION,
         );
 
+        // The modules that bring a coupon type or a coupon condition draw its fields by a service of their own.
+        $container->registerForAutoconfiguration(Service\Coupon\Extension\CouponTypeFragmentInterface::class)
+            ->addTag('thelia.bo_twig.coupon_type_fragment');
+        $container->registerForAutoconfiguration(Service\Coupon\Extension\CouponConditionFragmentInterface::class)
+            ->addTag('thelia.bo_twig.coupon_condition_fragment');
+
         $container->registerAttributeForAutoconfiguration(
             AsHook::class,
             static function (ChildDefinition $definition, AsHook $attribute, \Reflector $reflector): void {

@@ -15,10 +15,12 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Service\Coupon;
 
 use BackOfficeDefaultTwigBundle\Repository\CustomerGroupRepository;
+use BackOfficeDefaultTwigBundle\Service\Coupon\Extension\CouponConditionFragmentInterface;
 use BackOfficeDefaultTwigBundle\Service\Customer\CustomerChoiceProvider;
 use BackOfficeDefaultTwigBundle\Service\I18n\CountryStateProvider;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -63,6 +65,9 @@ final readonly class CouponConditionsRenderer
         #[Autowire(service: 'service_container')]
         private ContainerInterface $container,
         private RequestStack $requestStack,
+        /** @var iterable<CouponConditionFragmentInterface> the fragments of the modules, asked after the conditions of the core */
+        #[AutowireIterator('thelia.bo_twig.coupon_condition_fragment')]
+        private iterable $moduleFragments = [],
     ) {
     }
 
@@ -144,6 +149,11 @@ final readonly class CouponConditionsRenderer
     private function renderInputs(ConditionInterface $condition): string
     {
         $template = $this->resolveTemplate($condition);
+        $moduleFragment = null;
+        if ($template === null) {
+            $moduleFragment = $this->moduleFragmentFor($condition);
+            $template = $moduleFragment?->template();
+        }
         if ($template === null) {
             return $this->twig->render('@BackOfficeDefaultTwig/coupon/condition-fragments/_unsupported.html.twig', [
                 'name' => $condition->getName(),
@@ -151,7 +161,23 @@ final readonly class CouponConditionsRenderer
             ]);
         }
 
-        return $this->twig->render($template, $this->buildParams($condition));
+        $params = $this->buildParams($condition);
+        if ($moduleFragment !== null) {
+            $params = array_merge($params, $moduleFragment->parameters($condition));
+        }
+
+        return $this->twig->render($template, $params);
+    }
+
+    private function moduleFragmentFor(ConditionInterface $condition): ?CouponConditionFragmentInterface
+    {
+        foreach ($this->moduleFragments as $fragment) {
+            if ($fragment->supports($condition)) {
+                return $fragment;
+            }
+        }
+
+        return null;
     }
 
     private function resolveTemplate(ConditionInterface $condition): ?string
