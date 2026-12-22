@@ -182,7 +182,9 @@ export default class extends Controller {
 
         const inputs = this.conditionInputsTarget.querySelectorAll('input, select, textarea');
         inputs.forEach((input) => {
-            if (input.type === 'checkbox' && !input.checked) {
+            // A checkbox or a radio button speaks only when ticked: the other buttons of a radio
+            // group would overwrite the ticked one with their own value.
+            if ((input.type === 'checkbox' || input.type === 'radio') && !input.checked) {
                 return;
             }
             if (!input.name) {
