@@ -315,6 +315,54 @@ public function onCombinationsTableRow(HookRenderEvent $event): void
 }
 ```
 
+#### Drawing the fields of a module coupon type or condition
+
+A module that brings a coupon type or a coupon condition draws its fields in the coupon screen with a service of
+its own. The type and the condition themselves are declared as for the core: a public service (or public alias)
+whose id is what their `getServiceId()` returns.
+
+| Interface (`BackOfficeDefaultTwigBundle\Service\Coupon\Extension`) | Asked for | Fields posted as |
+|---|---|---|
+| `CouponTypeFragmentInterface` | a type that is not one of the core | `coupon_specific[<name>]` |
+| `CouponConditionFragmentInterface` | a condition that is not one of the core, including one extending a core condition | `<name>[operator]`, `<name>[value]` |
+
+`supports()` says which service id or condition the fragment draws, `template()` names its Twig template and
+`parameters()` adds the variables of that template. Autoconfiguration tags the service, nothing else to declare.
+Without a fragment, a module type gets the fixed amount field; a module condition gets the fields of the core
+condition it extends, or the "not supported" notice.
+
+When two modules support the same type or condition, the first one answering wins. The order is the priority of the
+service, the highest first:
+
+```php
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+
+#[AsTaggedItem(priority: 10)]
+final class MyCouponFragment implements CouponTypeFragmentInterface
+```
+
+A theme released before these interfaces does not have them. A module that stays installable with it keeps its
+fragments in a folder of their own and leaves it out of its services when the interface is missing:
+
+```php
+use BackOfficeDefaultTwigBundle\Service\Coupon\Extension\CouponTypeFragmentInterface;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
+
+public static function configureServices(ServicesConfigurator $servicesConfigurator): void
+{
+    $excluded = [__DIR__.'/I18n/*'];
+
+    if (!interface_exists(CouponTypeFragmentInterface::class)) {
+        $excluded[] = __DIR__.'/BackOffice/CouponFragment/*';
+    }
+
+    $servicesConfigurator->load(self::getModuleCode().'\\', __DIR__)
+        ->exclude($excluded)
+        ->autowire(true)
+        ->autoconfigure(true);
+}
+```
+
 ## Tests
 
 - **PHPStan**: `ddev exec composer phpstan` (baseline 60 errors).
