@@ -20,8 +20,9 @@ use Thelia\Condition\Implementation\ConditionInterface;
  * How a module draws the fields of its own coupon condition in the coupon screen.
  *
  * A service implementing this interface is tagged `thelia.bo_twig.coupon_condition_fragment` on its
- * own. The screen asks the fragments of the core first, then these ones, and shows its "not
- * supported" notice only when none of them supports the condition.
+ * own. The conditions of the core keep their fields. Any other condition is asked to these fragments
+ * first; without one it gets the fields of the core condition it extends, or the "not supported"
+ * notice.
  *
  * Each field is posted as `<name>[operator]` and `<name>[value]` (`<name>[value][]` for a
  * list): the condition reads them back through its own validators, as for the conditions of the core.

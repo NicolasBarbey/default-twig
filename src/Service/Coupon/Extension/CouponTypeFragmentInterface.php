@@ -38,8 +38,8 @@ interface CouponTypeFragmentInterface
      * The variables of the template, added to `service_id`, `currency_symbol`, `amount_value` and
      * `percentage_value`, which are always there.
      *
-     * @param CouponInterface|null $manager        the type, filled with the stored effects of the coupon, or with the
-     *                                             ones just posted when a save was refused; null on a new coupon
+     * @param CouponInterface|null $manager       the type, filled with the stored effects of the coupon, or with the
+     *                                            ones just posted when a save was refused; null on a new coupon
      * @param array<string, mixed> $postedEffects the raw `coupon_specific` payload of a refused save, empty otherwise
      *
      * @return array<string, mixed>

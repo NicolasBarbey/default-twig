@@ -54,6 +54,21 @@ use Twig\Environment;
  */
 final readonly class CouponConditionsRenderer
 {
+    private const CORE_SERVICE_IDS = [
+        'thelia.condition.cart_contains_categories',
+        'thelia.condition.cart_contains_products',
+        'thelia.condition.for_some_customer_groups',
+        'thelia.condition.for_some_customers',
+        'thelia.condition.match_billing_countries',
+        'thelia.condition.match_delivery_countries',
+        'thelia.condition.match_delivery_modules',
+        'thelia.condition.match_for_everyone',
+        'thelia.condition.match_for_total_amount',
+        'thelia.condition.match_for_x_articles',
+        'thelia.condition.match_for_x_articles_include_quantity',
+        'thelia.condition.start_date',
+    ];
+
     public function __construct(
         private Environment $twig,
         private TranslatorInterface $translator,
@@ -65,7 +80,7 @@ final readonly class CouponConditionsRenderer
         #[Autowire(service: 'service_container')]
         private ContainerInterface $container,
         private RequestStack $requestStack,
-        /** @var iterable<CouponConditionFragmentInterface> the fragments of the modules, asked after the conditions of the core */
+        /** @var iterable<CouponConditionFragmentInterface> the fragments of the modules, asked for every condition that is not one of the core */
         #[AutowireIterator('thelia.bo_twig.coupon_condition_fragment')]
         private iterable $moduleFragments = [],
     ) {
@@ -148,12 +163,8 @@ final readonly class CouponConditionsRenderer
 
     private function renderInputs(ConditionInterface $condition): string
     {
-        $template = $this->resolveTemplate($condition);
-        $moduleFragment = null;
-        if ($template === null) {
-            $moduleFragment = $this->moduleFragmentFor($condition);
-            $template = $moduleFragment?->template();
-        }
+        $moduleFragment = \in_array($condition->getServiceId(), self::CORE_SERVICE_IDS, true) ? null : $this->moduleFragmentFor($condition);
+        $template = $moduleFragment?->template() ?? $this->resolveTemplate($condition);
         if ($template === null) {
             return $this->twig->render('@BackOfficeDefaultTwig/coupon/condition-fragments/_unsupported.html.twig', [
                 'name' => $condition->getName(),
