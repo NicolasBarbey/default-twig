@@ -360,6 +360,17 @@ final class GlobalSearchTest extends IntegrationTestCase
         return $measure($work) - $measure(static function (): void {});
     }
 
+    public function testAnApostropheOfOneKindFindsATitleWrittenWithTheOther(): void
+    {
+        $this->product('P'.$this->word, ['title' => $this->word.' Huile d’olive']);
+        $category = $this->factory->category();
+        $category->setLocale('en_US')->setTitle($this->word.' Huiles d\'ici')->save();
+
+        self::assertSame(['P'.$this->word], $this->column($this->find(SearchGroup::Products, $this->word.' Huile d\'olive'), 'ref'));
+        self::assertSame([$category->getId()], array_map('intval', $this->column($this->find(SearchGroup::Categories, $this->word.' Huiles d’ici'), 'id')));
+        self::assertSame(['P'.$this->word], array_column($this->search->findSellableCombinations($this->word.' Huile d\'olive', 'en_US'), 'product_ref'));
+    }
+
     private function find(SearchGroup $group, string $term): SearchGroupResult
     {
         return $this->search->find($group, new SearchTerm($term), 'en_US', 'en_US');

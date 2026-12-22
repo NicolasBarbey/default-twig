@@ -1645,4 +1645,11 @@ return [
     'Export name' => 'Export',
     'Import: %name%' => 'Import: %name%',
     'Import name' => 'Import',
+    'Your changes have been saved.' => 'Vaše změny byly uloženy.',
+    'The changes you have not saved in these tabs will be lost:' => 'Neuložené změny na těchto kartách budou ztraceny:',
+    'Discard these changes' => 'Zahodit tyto změny',
+    'This page has changes you have not saved yet. Leaving now discards them.' => 'Tato stránka obsahuje neuložené změny. Pokud ji nyní opustíte, přijdete o ně.',
+    'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Tato stránka má změny na více kartách. Nejprve uložte každou kartu, nebo odejděte bez uložení.',
+    'Start from the export:' => 'Začít z exportu:',
+    'Import this file back:' => 'Znovu importovat tento soubor:',
 ];

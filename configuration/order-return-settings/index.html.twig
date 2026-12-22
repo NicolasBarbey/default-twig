@@ -1,0 +1,56 @@
+{% extends '@BackOfficeDefaultTwig/base.html.twig' %}
+
+{% block title %}{{ 'Returns'|trans }}{% endblock %}
+{% block body_testid %}configuration-order-return-settings{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('admin.home') }}">{{ 'Home'|trans }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin.configuration.index') }}">{{ 'Configuration'|trans }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ 'Returns'|trans }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid" data-testid="order-return-settings-page">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h1 class="h3 mb-0">{{ 'Return settings'|trans }}</h1>
+            <a href="{{ path('admin.order-return-reason.default') }}" class="btn btn-outline-secondary" data-testid="order-return-settings-reasons-link">
+                <i class="bi bi-arrow-return-left" aria-hidden="true"></i> {{ 'Return reasons'|trans }}
+            </a>
+        </div>
+
+        {% form_theme form with bo_form_themes only %}
+        {{ form_start(form, {
+            action: path('admin.order-return-settings.save'),
+            method: 'post',
+            attr: { 'data-testid': 'order-return-settings-form' },
+        }) }}
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card mb-4">
+                        <div class="card-header">{{ 'Who can ask for a return'|trans }}</div>
+                        <div class="card-body">
+                            {{ form_row(form.enabled, { attr: { 'data-testid': 'order-return-settings-enabled' } }) }}
+                            {{ form_row(form.window_days, { attr: { 'data-testid': 'order-return-settings-window-days', 'min': 0 } }) }}
+                            {{ form_row(form.order_statuses) }}
+                            {{ form_row(form.cumulative_quantity, { attr: { 'data-testid': 'order-return-settings-cumulative-quantity' } }) }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card mb-4">
+                        <div class="card-header">{{ 'What happens to a return'|trans }}</div>
+                        <div class="card-body">
+                            {{ form_row(form.restock_mode) }}
+                            {{ form_row(form.unanswered_request_days, { attr: { 'data-testid': 'order-return-settings-unanswered-request-days', 'min': 0 } }) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" data-testid="order-return-settings-save">{{ 'Save'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

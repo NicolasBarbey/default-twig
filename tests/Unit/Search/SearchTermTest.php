@@ -72,4 +72,14 @@ final class SearchTermTest extends TestCase
         self::assertSame('a = ? AND b LIKE ? ESCAPE \'!\'', $sql);
         self::assertSame(['first', '%second%'], $parameters->values());
     }
+
+    public function testTitlesAreSearchedWithTheStraightApostropheAndReferencesAsTyped(): void
+    {
+        $term = new SearchTerm('d’olive_1');
+
+        self::assertSame('%d\'olive!_1%', $term->titleContains);
+        self::assertSame('d\'olive!_1%', $term->titlePrefix);
+        self::assertSame('d\'olive_1', $term->title);
+        self::assertSame('%d’olive!_1%', $term->contains);
+    }
 }

@@ -25,9 +25,12 @@
     {# A module tab opens like a native one when current_tab names it; an unknown tab falls back to the general one. #}
     {% set current_tab = current_tab in ['general', 'children', 'images', 'documents', 'seo', 'modules']|merge(extra_tabs|map(block => block.id)) ? current_tab : 'general' %}
 
-    <div class="container-fluid" data-testid="folder-edit-page">
+    <div class="container-fluid" data-testid="folder-edit-page"
+         data-controller="bo-unsaved-changes"
+         data-bo-unsaved-changes-modal-value="#folder-unsaved-changes-modal"
+         data-bo-unsaved-changes-warn-on-unload-value="true">
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-            <h1 class="h3 mb-0">{{ 'Folder'|trans }} <small class="text-muted">#{{ folder.id }}</small></h1>
+            <h1 class="h3 mb-0">{{ folder.title|default('Folder'|trans) }} <small class="text-muted">#{{ folder.id }}</small></h1>
             <div class="d-flex flex-wrap gap-2">
                 {% include '@BackOfficeDefaultTwig/fragments/publication-preview.html.twig' with {
                     type: 'folder',
@@ -35,7 +38,7 @@
                     preview_url: preview_url|default(null),
                     title: 'Preview folder page'|trans,
                 } only %}
-                <a href="{{ path('admin.folders.default', { folder_id: folder.parent }) }}" class="btn btn-outline-secondary">
+                <a href="{{ path('admin.folders.default', { folder_id: folder.parent }) }}" class="btn btn-outline-secondary" data-bo-unsaved-changes-target="link">
                     <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'Back'|trans }}
                 </a>
             </div>
@@ -89,10 +92,11 @@
         <div class="tab-content">
             <div class="tab-pane fade {% if current_tab == 'general' %}show active{% endif %}" id="tab-general" role="tabpanel">
                 {% form_theme form with bo_form_themes only %}
-                {{ form_start(form, { action: path('admin.folders.save', { folder_id: folder.id }), method: 'post', attr: { 'data-testid': 'folder-edit-form' } }) }}
+                {{ form_start(form, { action: path('admin.folders.save', { folder_id: folder.id }), method: 'post', attr: { 'data-testid': 'folder-edit-form', 'data-bo-unsaved-changes-target': 'form' } }) }}
                     <input type="hidden" name="folder_id" value="{{ folder.id }}">
                     {% set edit_toolbar = {
                         closeUrl: path('admin.folders.default', { folder_id: folder.parent }),
+                        closeAttributes: { 'data-bo-unsaved-changes-target': 'link' },
                         closeFirst: false,
                         closeIcon: 'bi-x-lg',
                         saveIcon: 'bi-check-lg',
@@ -208,7 +212,7 @@
             <div class="tab-pane fade {% if current_tab == 'seo' %}show active{% endif %}" id="tab-seo" role="tabpanel">
                 {{ safe_hook('tab-seo.top', { id: folder.id, type: 'folder' }) }}
                 {% form_theme seo_form with bo_form_themes only %}
-                {{ form_start(seo_form, { action: path('admin.folders.seo.save'), method: 'post', attr: { 'data-testid': 'folder-seo-form' } }) }}
+                {{ form_start(seo_form, { action: path('admin.folders.seo.save'), method: 'post', attr: { 'data-testid': 'folder-seo-form', 'data-bo-unsaved-changes-target': 'form' } }) }}
                     <div class="mb-3">
                         {{ form_label(seo_form.url) }}
                         {{ form_widget(seo_form.url, { attr: { class: 'form-control' } }) }}
@@ -250,6 +254,12 @@
                 {{ hook_cards('folder.tab-content', { folder: folder.id, folder_id: folder.id, location: 'folder-edit', view: 'folder' }) }}
             </div>
         </div>
+
+        {% include '@BackOfficeDefaultTwig/_unsaved_changes_modal.html.twig' with {
+            entity: 'folder',
+            one_form_message: 'This page has changes you have not saved yet. Leaving now discards them.'|trans,
+            several_forms_message: 'This page has changes in several tabs. Save each tab first, or leave without saving them.'|trans,
+        } only %}
     </div>
 
     {{ safe_hook('folder-edit.bottom', { folder_id: folder.id }) }}

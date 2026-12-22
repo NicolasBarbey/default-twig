@@ -1,0 +1,50 @@
+{#
+    The window of bo-unsaved-changes, inside the element that carries the controller.
+    Expects:
+      - entity:                 id and data-testid prefix (e.g. "product", "category")
+      - one_form_message:       translated, one changed form when leaving
+      - several_forms_message:  translated, several changed forms when leaving
+    The controller shows the buttons and the message of its case, and writes the tab names.
+#}
+<div class="modal fade" id="{{ entity }}-unsaved-changes-modal" tabindex="-1" aria-hidden="true" data-testid="{{ entity }}-unsaved-changes-modal">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle text-warning" aria-hidden="true"></i>
+                    {{ 'Unsaved changes'|trans }}
+                </h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" data-bo-unsaved-changes-target="oneFormMessage">{{ one_form_message }}</p>
+                <p class="mb-0" data-bo-unsaved-changes-target="severalFormsMessage" data-testid="{{ entity }}-unsaved-several" hidden>{{ several_forms_message }}</p>
+                <p class="mb-0" data-bo-unsaved-changes-target="submitMessage" data-testid="{{ entity }}-unsaved-submit" hidden>{{ 'The changes you have not saved in these tabs will be lost:'|trans }}</p>
+                <p class="fw-semibold mt-2 mb-0" data-bo-unsaved-changes-target="tabNames" data-testid="{{ entity }}-unsaved-tabs" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-testid="{{ entity }}-unsaved-cancel">
+                    {{ 'Keep editing'|trans }}
+                </button>
+                <button type="button" class="btn btn-outline-danger"
+                        data-bo-unsaved-changes-target="leaveButton"
+                        data-action="bo-unsaved-changes#leave"
+                        data-testid="{{ entity }}-unsaved-leave">
+                    {{ 'Leave without saving'|trans }}
+                </button>
+                <button type="button" class="btn btn-outline-danger"
+                        data-bo-unsaved-changes-target="submitButton"
+                        data-action="bo-unsaved-changes#submitAnyway"
+                        data-testid="{{ entity }}-unsaved-proceed" hidden>
+                    {{ 'Discard these changes'|trans }}
+                </button>
+                <button type="button" class="btn btn-primary"
+                        data-bo-unsaved-changes-target="saveButton"
+                        data-action="bo-unsaved-changes#save"
+                        data-testid="{{ entity }}-unsaved-save">
+                    <i class="bi bi-check2" aria-hidden="true"></i> {{ 'Save'|trans }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

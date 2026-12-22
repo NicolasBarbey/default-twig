@@ -75,6 +75,23 @@ final class ScriptRefusalsAreShownTest extends WebIntegrationTestCase
         self::assertSame('Please check the parameters of this condition: some of them are missing or invalid.', (string) $response->getContent());
     }
 
+    public function testAConditionWithoutAnyChoiceInItsListIsRefusedWithTheSameSentence(): void
+    {
+        $coupon = $this->factory->coupon();
+        $crawler = $this->client->request('GET', '/admin/coupon/update/'.$coupon->getId());
+
+        // A multiple select without any choice posts no value at all, only its operator.
+        $this->client->request('POST', '/admin/coupon/'.$coupon->getId().'/condition/save', [
+            'categoryCondition' => 'thelia.condition.for_some_customers',
+            'customers' => ['operator' => 'in'],
+            '_token' => (string) $crawler->filter('meta[name="bo-token"]')->attr('content'),
+        ]);
+
+        $response = $this->client->getResponse();
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame('Please check the parameters of this condition: some of them are missing or invalid.', (string) $response->getContent());
+    }
+
     public function testTheCouponScriptNeverSwallowsARefusal(): void
     {
         $script = $this->asset('bo-coupon-form_controller.js');

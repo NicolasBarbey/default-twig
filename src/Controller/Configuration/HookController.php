@@ -91,7 +91,13 @@ final class HookController
             'code' => $query->orderByCode($criteria),
             'native' => $query->orderByNative($criteria),
             'active' => $query->orderByActivate($criteria),
-            'title' => $query->useHookI18nQuery(null, Criteria::LEFT_JOIN)->filterByLocale($locale)->orderByTitle($criteria)->endUse(),
+            // The locale goes in the join, not in the WHERE clause: a row with no title
+            // in that locale stays in the list, sorted with the untitled ones.
+            'title' => $query
+                ->leftJoinHookI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.Title', $criteria)
+                ->orderById(Criteria::ASC),
             default => $query->orderById($criteria),
         };
 

@@ -1740,4 +1740,11 @@ return [
     'Export name' => 'Esporta',
     'Import: %name%' => 'Importa: %name%',
     'Import name' => 'Importa',
+    'Your changes have been saved.' => 'Le modifiche sono state salvate.',
+    'The changes you have not saved in these tabs will be lost:' => 'Le modifiche non salvate di queste schede andranno perse:',
+    'Discard these changes' => 'Scarta queste modifiche',
+    'This page has changes you have not saved yet. Leaving now discards them.' => 'Questa pagina contiene modifiche non salvate. Se la lasci ora, andranno perse.',
+    'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Questa pagina ha modifiche in più schede. Salva prima ogni scheda oppure esci senza salvare.',
+    'Start from the export:' => 'Partire dall\'esportazione:',
+    'Import this file back:' => 'Reimportare questo file:',
 ];

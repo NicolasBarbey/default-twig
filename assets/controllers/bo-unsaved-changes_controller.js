@@ -13,15 +13,22 @@ import { Modal } from 'bootstrap';
  *       <a href="…" data-bo-unsaved-changes-target="link">next</a>
  *   </div>
  *
- * The modal drives the outcome through three actions: #save submits the dirty
+ * The modal drives the outcome through four actions: #save submits the dirty
  * form (the server brings the user back to the same screen), #leave follows the
- * link, and dismissing keeps editing. A page sends one form only: with several changed forms the
- * modal hides `saveButton` and swaps `oneFormMessage` for `severalFormsMessage`. A changed form
- * carries `data-bo-unsaved-changes-dirty`. With `warnOnUnload`, the browser also asks before any
- * other way of leaving the page.
+ * link, #submitAnyway sends the form that was held back, and dismissing keeps editing.
+ * A page sends one form only: with several changed forms the modal hides `saveButton` and
+ * swaps `oneFormMessage` for `severalFormsMessage`. Submitting a form of the page while
+ * another watched one holds changes is held back too: the modal then shows `submitMessage`,
+ * `leaveButton` gives way to `submitButton`. In both cases `tabNames` names the tabs
+ * concerned, read from the tab button of the pane each changed form sits in. A changed form
+ * carries `data-bo-unsaved-changes-dirty`. With `warnOnUnload`, the browser also asks before
+ * any other way of leaving the page.
  */
 export default class extends Controller {
-    static targets = ['form', 'link', 'saveButton', 'oneFormMessage', 'severalFormsMessage'];
+    static targets = [
+        'form', 'link', 'saveButton', 'leaveButton', 'submitButton',
+        'oneFormMessage', 'severalFormsMessage', 'submitMessage', 'tabNames',
+    ];
 
     static values = {
         modal: { type: String, default: '' },
@@ -32,6 +39,7 @@ export default class extends Controller {
         // The form targets connect before connect() runs.
         this.dirtyForms = new Set();
         this.pendingUrl = null;
+        this.pendingSubmission = null;
         this.onFieldChange = (event) => this.fieldChanged(event);
         this.onOutsideFieldChange = (event) => this.outsideFieldChanged(event);
         this.onSubmit = (event) => this.submitted(event);
@@ -106,9 +114,32 @@ export default class extends Controller {
     /** Read on the document, not in a microtask: the browser runs microtasks between two listeners of a click, before the one that holds the form back. */
     submitted(event) {
         const form = event.target;
-        if (this.formTargets.includes(form) && !event.defaultPrevented) {
+        if (event.defaultPrevented) {
+            return;
+        }
+
+        const lost = this.changedFormsLostBySubmitting(form);
+        if (lost.length > 0 && this.modalElement) {
+            event.preventDefault();
+            this.pendingUrl = null;
+            this.pendingSubmission = { form, submitter: event.submitter };
+            this.offer(lost, true);
+
+            return;
+        }
+
+        if (this.formTargets.includes(form)) {
             this.markClean(form);
         }
+    }
+
+    /** A form of this page that reloads it drops what the other watched forms hold. */
+    changedFormsLostBySubmitting(form) {
+        if (!this.element.contains(form) || form.target === '_blank' || form.method === 'dialog') {
+            return [];
+        }
+
+        return Array.from(this.dirtyForms).filter((dirtyForm) => dirtyForm !== form);
     }
 
     beforeUnload(event) {
@@ -127,22 +158,71 @@ export default class extends Controller {
         }
 
         const url = event.currentTarget.getAttribute('href');
-        const modalEl = this.modalElement;
-        if (!url || !modalEl) {
+        if (!url || !this.modalElement) {
             return;
         }
 
         event.preventDefault();
         this.pendingUrl = url;
-        this.offerToSave();
+        this.pendingSubmission = null;
+        this.offer(Array.from(this.dirtyForms), false);
+    }
+
+    offer(changedForms, submitting) {
+        const several = changedForms.length > 1;
+        this.saveButtonTargets.forEach((button) => { button.hidden = submitting || several; });
+        this.leaveButtonTargets.forEach((button) => { button.hidden = submitting; });
+        this.submitButtonTargets.forEach((button) => { button.hidden = !submitting; });
+        this.oneFormMessageTargets.forEach((message) => { message.hidden = submitting || several; });
+        this.severalFormsMessageTargets.forEach((message) => { message.hidden = submitting || !several; });
+        this.submitMessageTargets.forEach((message) => { message.hidden = !submitting; });
+
+        const names = [...new Set(changedForms.map((form) => this.tabName(form)).filter(Boolean))].join(', ');
+        this.tabNamesTargets.forEach((target) => {
+            target.textContent = names;
+            target.hidden = names === '';
+        });
+
+        const modalEl = this.modalElement;
+        // A form sent from a dialog of the page: that dialog gives way, two do not stack.
+        document.querySelectorAll('.modal.show').forEach((open) => {
+            if (open !== modalEl) {
+                Modal.getInstance(open)?.hide();
+            }
+        });
         (Modal.getInstance(modalEl) ?? new Modal(modalEl)).show();
     }
 
-    offerToSave() {
-        const several = this.dirtyForms.size > 1;
-        this.saveButtonTargets.forEach((button) => { button.hidden = several; });
-        this.oneFormMessageTargets.forEach((message) => { message.hidden = several; });
-        this.severalFormsMessageTargets.forEach((message) => { message.hidden = !several; });
+    /** The label of the tab the form is on, without its counter; nested panes answer for their outer tab. */
+    tabName(form) {
+        let pane = null;
+        for (let found = form.closest('.tab-pane'); found && this.element.contains(found); found = found.parentElement.closest('.tab-pane')) {
+            pane = found;
+        }
+
+        const tab = pane ? this.element.querySelector(`[data-bs-target="#${CSS.escape(pane.id)}"]`) : null;
+        if (!tab) {
+            return null;
+        }
+
+        const label = tab.cloneNode(true);
+        label.querySelectorAll('.badge').forEach((badge) => badge.remove());
+
+        return label.textContent.trim();
+    }
+
+    /** Sends the form that was held back, dropping the changes of the others. */
+    submitAnyway() {
+        const submission = this.pendingSubmission;
+        this.pendingSubmission = null;
+        this.hideModal();
+
+        if (!submission) {
+            return;
+        }
+
+        Array.from(this.dirtyForms).forEach((form) => this.markClean(form));
+        submission.form.requestSubmit(submission.submitter);
     }
 
     /** Saves the dirty form; the server redirect decides where the user lands. */

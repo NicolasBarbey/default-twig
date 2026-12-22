@@ -471,7 +471,7 @@
             <div class="tab-pane fade {% if current_tab == 'seo' %}show active{% endif %}" id="tab-seo" role="tabpanel">
                 {{ safe_hook('tab-seo.top', { id: product.id, type: 'product' }) }}
                 {% form_theme seo_form with bo_form_themes only %}
-                {{ form_start(seo_form, { action: path('admin.products.seo.save'), method: 'post', attr: { 'data-testid': 'product-seo-form' } }) }}
+                {{ form_start(seo_form, { action: path('admin.products.seo.save'), method: 'post', attr: { 'data-testid': 'product-seo-form', 'data-bo-unsaved-changes-target': 'form' } }) }}
                     <div class="mb-3">
                         {{ form_label(seo_form.url) }}
                         {{ form_widget(seo_form.url, { attr: { class: 'form-control' } }) }}
@@ -520,39 +520,11 @@
             </div>
         </div>
 
-        <div class="modal fade" id="product-unsaved-changes-modal" tabindex="-1" aria-hidden="true" data-testid="product-unsaved-changes-modal">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h2 class="modal-title h5 d-flex align-items-center gap-2">
-                            <i class="bi bi-exclamation-triangle text-warning" aria-hidden="true"></i>
-                            {{ 'Unsaved changes'|trans }}
-                        </h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Close'|trans }}"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p class="mb-0" data-bo-unsaved-changes-target="oneFormMessage">{{ 'This product has changes you have not saved yet. Leaving now discards them.'|trans }}</p>
-                        <p class="mb-0" data-bo-unsaved-changes-target="severalFormsMessage" data-testid="product-unsaved-several" hidden>{{ 'This product has changes in several tabs. Save each tab first, or leave without saving them.'|trans }}</p>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-testid="product-unsaved-cancel">
-                            {{ 'Keep editing'|trans }}
-                        </button>
-                        <button type="button" class="btn btn-outline-danger"
-                                data-action="bo-unsaved-changes#leave"
-                                data-testid="product-unsaved-leave">
-                            {{ 'Leave without saving'|trans }}
-                        </button>
-                        <button type="button" class="btn btn-primary"
-                                data-bo-unsaved-changes-target="saveButton"
-                                data-action="bo-unsaved-changes#save"
-                                data-testid="product-unsaved-save">
-                            <i class="bi bi-check2" aria-hidden="true"></i> {{ 'Save'|trans }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        {% include '@BackOfficeDefaultTwig/_unsaved_changes_modal.html.twig' with {
+            entity: 'product',
+            one_form_message: 'This product has changes you have not saved yet. Leaving now discards them.'|trans,
+            several_forms_message: 'This product has changes in several tabs. Save each tab first, or leave without saving them.'|trans,
+        } only %}
     </div>
 
     {% include '@BackOfficeDefaultTwig/catalog/product/_pse_assoc.html.twig' %}

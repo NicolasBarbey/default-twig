@@ -254,7 +254,13 @@ final class ConsentController
         match ($sort->field) {
             'id' => $query->orderById($criteria),
             'code' => $query->orderByCode($criteria),
-            'title' => $query->useConsentI18nQuery(null, Criteria::LEFT_JOIN)->filterByLocale($locale)->orderByTitle($criteria)->endUse(),
+            // The locale goes in the join, not in the WHERE clause: a row with no title
+            // in that locale stays in the list, sorted with the untitled ones.
+            'title' => $query
+                ->leftJoinConsentI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.Title', $criteria)
+                ->orderById(Criteria::ASC),
             default => $query->orderByPosition($criteria),
         };
         $consents = $query->find();

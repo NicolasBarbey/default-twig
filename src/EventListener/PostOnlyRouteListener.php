@@ -49,6 +49,14 @@ final readonly class PostOnlyRouteListener
 
     public function __invoke(RequestEvent $event): void
     {
+        // The error page of a failed POST is rendered by a GET sub-request on the
+        // same path: answering it 405 would hide the actual error. It names its
+        // controller, so it never reaches a route; a sub-request that would still be
+        // routed is checked like any other request.
+        if (!$event->isMainRequest() && $event->getRequest()->attributes->has('_controller')) {
+            return;
+        }
+
         $request = $event->getRequest();
         if ($request->isMethod('POST') || !str_starts_with($request->getPathInfo(), self::ADMIN_PATH_PREFIX)) {
             return;

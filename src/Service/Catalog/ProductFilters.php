@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace BackOfficeDefaultTwigBundle\Service\Catalog;
 
 use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
+use BackOfficeDefaultTwigBundle\Service\Search\SearchTerm;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\HttpFoundation\Request;
 use Thelia\Domain\Catalog\Product\Identifier\Gtin;
@@ -288,7 +289,8 @@ final readonly class ProductFilters
 
         $titleIds = ProductI18nQuery::create()
             ->filterByLocale($locale)
-            ->filterByTitle('%'.$term.'%', Criteria::LIKE)
+            // A straight apostrophe typed finds the typographic one of a title, and the reverse.
+            ->where(SearchTerm::foldedColumn('ProductI18n.Title').' LIKE ?', '%'.SearchTerm::foldApostrophes($term).'%', \PDO::PARAM_STR)
             ->select(['Id'])
             ->find()
             ->toArray();

@@ -66,12 +66,13 @@ final readonly class SearchRepository
             return [];
         }
 
-        $pattern = (new SearchTerm($term))->contains;
+        $searched = new SearchTerm($term);
+        $pattern = $searched->contains;
         $escape = ' ESCAPE \''.SearchTerm::LIKE_ESCAPE.'\'';
 
         $titleIds = ProductI18nQuery::create()
             ->filterByLocale(array_values(array_unique([$locale, $fallbackLocale ?? $locale])), Criteria::IN)
-            ->where('ProductI18n.Title LIKE ?'.$escape, $pattern)
+            ->where(SearchTerm::foldedColumn('ProductI18n.Title').' LIKE ?'.$escape, $searched->titleContains, \PDO::PARAM_STR)
             ->select(['Id'])
             ->find()
             ->toArray();
@@ -224,10 +225,10 @@ final readonly class SearchRepository
     private function productScore(SearchTerm $term, string $label, string $title, SqlParameters $select): string
     {
         return 'p.id AS id, p.ref AS ref, '.$label.' AS label, CASE'
-            .' WHEN p.ref = '.$select->add($term->raw).' OR '.$title.' = '.$select->add($term->raw)
+            .' WHEN p.ref = '.$select->add($term->raw).' OR '.SearchTerm::foldedColumn($title).' = '.$select->add($term->title)
             .' OR EXISTS (SELECT 1 FROM `product_sale_elements` v WHERE v.product_id = p.id AND ('
             .'v.ref = '.$select->add($term->raw).$this->orGtin('v.ean_code', $term, $select).')) THEN '.self::EXACT
-            .' WHEN '.$select->like('p.ref', $term->prefix).' OR '.$select->like($title, $term->prefix)
+            .' WHEN '.$select->like('p.ref', $term->prefix).' OR '.$select->like(SearchTerm::foldedColumn($title), $term->titlePrefix)
             .' OR EXISTS (SELECT 1 FROM `product_sale_elements` v WHERE v.product_id = p.id AND '.$select->like('v.ref', $term->prefix).') THEN '.self::PREFIX
             .' ELSE 2 END AS score';
     }
@@ -359,8 +360,8 @@ final readonly class SearchRepository
 
         $select = new SqlParameters();
         $selectSql = 't.id AS id, '.$label.' AS label, CASE'
-            .' WHEN '.$title.' = '.$select->add($term->raw).' THEN '.self::EXACT
-            .' WHEN '.$select->like($title, $term->prefix).' THEN '.self::PREFIX
+            .' WHEN '.SearchTerm::foldedColumn($title).' = '.$select->add($term->title).' THEN '.self::EXACT
+            .' WHEN '.$select->like(SearchTerm::foldedColumn($title), $term->titlePrefix).' THEN '.self::PREFIX
             .' ELSE 2 END AS score';
 
         $where = new SqlParameters();
@@ -429,8 +430,8 @@ final readonly class SearchRepository
 
         $select = new SqlParameters();
         $selectSql = 'c.id AS id, c.code AS code, '.$label.' AS label, CASE'
-            .' WHEN c.code = '.$select->add($term->raw).' OR '.$title.' = '.$select->add($term->raw).' THEN '.self::EXACT
-            .' WHEN '.$select->like('c.code', $term->prefix).' OR '.$select->like($title, $term->prefix).' THEN '.self::PREFIX
+            .' WHEN c.code = '.$select->add($term->raw).' OR '.SearchTerm::foldedColumn($title).' = '.$select->add($term->title).' THEN '.self::EXACT
+            .' WHEN '.$select->like('c.code', $term->prefix).' OR '.$select->like(SearchTerm::foldedColumn($title), $term->titlePrefix).' THEN '.self::PREFIX
             .' ELSE 2 END AS score';
 
         $where = new SqlParameters();
@@ -469,8 +470,8 @@ final readonly class SearchRepository
 
         $select = new SqlParameters();
         $selectSql = 'm.id AS id, m.code AS code, '.$label.' AS label, CASE'
-            .' WHEN m.code = '.$select->add($term->raw).' OR '.$title.' = '.$select->add($term->raw).' THEN '.self::EXACT
-            .' WHEN '.$select->like('m.code', $term->prefix).' OR '.$select->like($title, $term->prefix).' THEN '.self::PREFIX
+            .' WHEN m.code = '.$select->add($term->raw).' OR '.SearchTerm::foldedColumn($title).' = '.$select->add($term->title).' THEN '.self::EXACT
+            .' WHEN '.$select->like('m.code', $term->prefix).' OR '.$select->like(SearchTerm::foldedColumn($title), $term->titlePrefix).' THEN '.self::PREFIX
             .' ELSE 2 END AS score';
 
         $where = new SqlParameters();
@@ -507,7 +508,7 @@ final readonly class SearchRepository
     private function titleExists(string $table, string $alias, SearchTerm $term, SqlParameters $parameters): string
     {
         return 'EXISTS (SELECT 1 FROM `'.$table.'_i18n` '.$alias.'_match WHERE '.$alias.'_match.id = '.$alias.'.id AND '
-            .$parameters->like($alias.'_match.title', $term->contains).')';
+            .$parameters->like(SearchTerm::foldedColumn($alias.'_match.title'), $term->titleContains).')';
     }
 
     /**

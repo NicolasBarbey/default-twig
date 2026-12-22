@@ -81,6 +81,16 @@ final class ProductListIdentifierSearchTest extends IntegrationTestCase
         self::assertNotContains($other->getId(), $found, 'The part number is matched from its start.');
     }
 
+    public function testAnApostropheOfOneKindFindsATitleWrittenWithTheOther(): void
+    {
+        $marker = 'APO'.strtoupper(bin2hex(random_bytes(4)));
+        $typographic = $this->productTitled($marker.' Huile d’olive');
+        $straight = $this->productTitled($marker.' Sel d\'Isigny');
+
+        self::assertSame([$typographic->getId()], $this->search($marker.' Huile d\'olive'), 'Expected: the product is found.');
+        self::assertSame([$straight->getId()], $this->search($marker.' Sel d’Isigny'));
+    }
+
     public function testAWildcardTypedInTheSearchMatchesItselfOnly(): void
     {
         $this->productWithACombination(['mpn' => 'MPN-WILDCARD']);
@@ -113,6 +123,11 @@ final class ProductListIdentifierSearchTest extends IntegrationTestCase
         $this->factory->productSaleElement($product, $combination);
 
         return $product;
+    }
+
+    private function productTitled(string $title): Product
+    {
+        return $this->factory->product($this->factory->category(), $this->factory->taxRule(), $this->factory->currency(), ['title' => $title]);
     }
 
     /**

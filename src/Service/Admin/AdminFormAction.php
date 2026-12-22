@@ -54,6 +54,7 @@ readonly class AdminFormAction
         private TokenProvider $tokens,
         private LegacyFormEventBridge $legacyFormBridge,
         private LoggerInterface $logger = new NullLogger(),
+        private ?SaveConfirmation $saveConfirmation = null,
     ) {
     }
 
@@ -83,6 +84,8 @@ readonly class AdminFormAction
             return $denied;
         }
 
+        $waitingMessages = $this->saveConfirmation?->waitingMessages() ?? [];
+
         try {
             $validated = $this->validator->validate($form);
             $event = $eventFactory($validated);
@@ -103,7 +106,10 @@ readonly class AdminFormAction
                 $successParameters = $successParametersResolver($event);
             }
 
-            return new RedirectResponse($this->urls->generate($successRoute, $successParameters));
+            $response = new RedirectResponse($this->urls->generate($successRoute, $successParameters));
+            $this->saveConfirmation?->confirm($waitingMessages);
+
+            return $response;
         } catch (\Throwable $exception) {
             $this->errorRenderer->fail(
                 $this->translator->trans($actionLabel),

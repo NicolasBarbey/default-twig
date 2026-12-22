@@ -1740,4 +1740,11 @@ return [
     'Export name' => 'Exportar',
     'Import: %name%' => 'importar: %name%',
     'Import name' => 'importar',
+    'Your changes have been saved.' => 'Sus cambios se han guardado.',
+    'The changes you have not saved in these tabs will be lost:' => 'Los cambios no guardados de estas pestañas se perderán:',
+    'Discard these changes' => 'Descartar estos cambios',
+    'This page has changes you have not saved yet. Leaving now discards them.' => 'Esta página tiene cambios sin guardar. Si sale ahora, se perderán.',
+    'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'Esta página tiene cambios en varias pestañas. Guarde primero cada pestaña o salga sin guardarlos.',
+    'Start from the export:' => 'Partir de la exportación:',
+    'Import this file back:' => 'Volver a importar este archivo:',
 ];

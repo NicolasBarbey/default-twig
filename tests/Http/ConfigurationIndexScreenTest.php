@@ -81,6 +81,25 @@ final class ConfigurationIndexScreenTest extends WebIntegrationTestCase
         self::assertSame(1, $crawler->filter('[data-testid="configuration-group-shipping"] [data-testid="configuration-link-admin.configuration.shipping-zones.default"]')->count());
     }
 
+    /**
+     * The return settings are where the returns are switched on: their card stays while the
+     * returns are off, when the card of the return reasons is hidden.
+     */
+    public function testTheReturnSettingsCardIsThereWhileTheReturnsAreOff(): void
+    {
+        $this->actAsSuperAdministrator();
+        $previous = ConfigQuery::read('order_return_enabled', '0');
+        ConfigQuery::write('order_return_enabled', '0', false);
+
+        try {
+            $crawler = $this->client->request('GET', self::PAGE_URL);
+        } finally {
+            ConfigQuery::write('order_return_enabled', (string) $previous, false);
+        }
+
+        self::assertSame(1, $crawler->filter('[data-testid="configuration-group-checkout"] a[data-testid="configuration-link-admin.order-return-settings.default"]')->count());
+    }
+
     public function testEveryCardIsALinkNamedByItsTitleAndDescribedByItsDescription(): void
     {
         $this->actAsSuperAdministrator();

@@ -23,9 +23,12 @@
     {# A module tab opens like a native one when current_tab names it; an unknown tab falls back to the general one. #}
     {% set current_tab = current_tab in ['general', 'children', 'associations', 'images', 'documents', 'seo', 'modules']|merge(extra_tabs|map(block => block.id)) ? current_tab : 'general' %}
 
-    <div class="container-fluid" data-testid="category-edit-page">
+    <div class="container-fluid" data-testid="category-edit-page"
+         data-controller="bo-unsaved-changes"
+         data-bo-unsaved-changes-modal-value="#category-unsaved-changes-modal"
+         data-bo-unsaved-changes-warn-on-unload-value="true">
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-            <h1 class="h3 mb-0">{{ 'Category'|trans }} <small class="text-muted">#{{ category.id }}</small></h1>
+            <h1 class="h3 mb-0">{{ category.title|default('Category'|trans) }} <small class="text-muted">#{{ category.id }}</small></h1>
             <div class="d-flex flex-wrap gap-2">
                 {% include '@BackOfficeDefaultTwig/_prev_next_buttons.html.twig' with {
                     prev_url: prev_url|default(null),
@@ -33,13 +36,14 @@
                     prev_label: 'Edit previous category'|trans,
                     next_label: 'Edit next category'|trans,
                     testid: 'category',
+                    guard_unsaved: true,
                 } only %}
                 {% if preview_url is defined and preview_url %}
                     <a href="{{ preview_url }}" target="_blank" rel="noopener" class="btn btn-outline-secondary flex-shrink-0" title="{{ 'Preview category page'|trans }}" data-testid="category-preview-btn">
                         <i class="bi bi-eye" aria-hidden="true"></i> {{ 'Preview'|trans }}
                     </a>
                 {% endif %}
-                <a href="{{ path('admin.categories.default', { category_id: category.parent }) }}" class="btn btn-outline-secondary">
+                <a href="{{ path('admin.categories.default', { category_id: category.parent }) }}" class="btn btn-outline-secondary" data-bo-unsaved-changes-target="link">
                     <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'Back'|trans }}
                 </a>
             </div>
@@ -98,10 +102,11 @@
         <div class="tab-content">
             <div class="tab-pane fade {% if current_tab == 'general' %}show active{% endif %}" id="tab-general" role="tabpanel">
                 {% form_theme form with bo_form_themes only %}
-                {{ form_start(form, { action: path('admin.categories.save', { category_id: category.id }), method: 'post', attr: { 'data-testid': 'category-edit-form' } }) }}
+                {{ form_start(form, { action: path('admin.categories.save', { category_id: category.id }), method: 'post', attr: { 'data-testid': 'category-edit-form', 'data-bo-unsaved-changes-target': 'form' } }) }}
                     <input type="hidden" name="category_id" value="{{ category.id }}">
                     {% set edit_toolbar = {
                         closeUrl: path('admin.categories.default', { category_id: category.parent }),
+                        closeAttributes: { 'data-bo-unsaved-changes-target': 'link' },
                         closeFirst: false,
                         closeIcon: 'bi-x-lg',
                         saveIcon: 'bi-check-lg',
@@ -255,8 +260,8 @@
                                 'title_html': '<a href="' ~ content.url|e ~ '">' ~ content.title|e ~ '</a>',
                                 '_actions': [
                                     row_action('delete', 'Delete'|trans, null, '#category-related-content-delete', null, null, {
-                                        'data-content-id': content.id,
-                                        'data-content-label': content.title,
+                                        'content-id': content.id,
+                                        'content-label': content.title,
                                     }),
                                 ],
                             }]) %}
@@ -308,7 +313,7 @@
             <div class="tab-pane fade {% if current_tab == 'seo' %}show active{% endif %}" id="tab-seo" role="tabpanel">
                 {{ safe_hook('tab-seo.top', { id: category.id, type: 'category' }) }}
                 {% form_theme seo_form with bo_form_themes only %}
-                {{ form_start(seo_form, { action: path('admin.categories.seo.save'), method: 'post', attr: { 'data-testid': 'category-seo-form' } }) }}
+                {{ form_start(seo_form, { action: path('admin.categories.seo.save'), method: 'post', attr: { 'data-testid': 'category-seo-form', 'data-bo-unsaved-changes-target': 'form' } }) }}
                     <div class="mb-3">
                         {{ form_label(seo_form.url) }}
                         {{ form_widget(seo_form.url, { attr: { class: 'form-control' } }) }}
@@ -350,6 +355,12 @@
                 {{ hook_cards('category.tab-content', { category: category.id, category_id: category.id, location: 'category-edit', view: 'category' }) }}
             </div>
         </div>
+
+        {% include '@BackOfficeDefaultTwig/_unsaved_changes_modal.html.twig' with {
+            entity: 'category',
+            one_form_message: 'This page has changes you have not saved yet. Leaving now discards them.'|trans,
+            several_forms_message: 'This page has changes in several tabs. Save each tab first, or leave without saving them.'|trans,
+        } only %}
     </div>
 
     {{ safe_hook('category-edit.bottom', { category_id: category.id }) }}

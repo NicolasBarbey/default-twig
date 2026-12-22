@@ -160,7 +160,8 @@ export default class extends Controller {
     }
 
     saveCondition() {
-        if (!this.hasSaveConditionUrlValue) {
+        // A second click while the first request runs would add the condition twice.
+        if (!this.hasSaveConditionUrlValue || this.conditionChangePending) {
             return;
         }
 
@@ -182,7 +183,9 @@ export default class extends Controller {
 
         const inputs = this.conditionInputsTarget.querySelectorAll('input, select, textarea');
         inputs.forEach((input) => {
-            if (input.type === 'checkbox' && !input.checked) {
+            // A checkbox or a radio button speaks only when ticked: the other buttons of a radio
+            // group would overwrite the ticked one with their own value.
+            if ((input.type === 'checkbox' || input.type === 'radio') && !input.checked) {
                 return;
             }
             if (!input.name) {
@@ -196,6 +199,7 @@ export default class extends Controller {
             formData.append(input.name, input.value);
         });
 
+        this.lockConditionChanges(true);
         fetch(this.saveConditionUrlValue, {
             method: 'POST',
             credentials: 'same-origin',
@@ -204,9 +208,17 @@ export default class extends Controller {
             .then((response) => (response.ok ? response.text() : this.refuse(response)))
             .then(() => {
                 this.hideConditionAlert();
-                this.refreshSummaries();
+                return this.refreshSummaries();
             })
-            .catch((error) => this.showConditionAlert(this.sentenceOf(error)));
+            .catch((error) => this.showConditionAlert(this.sentenceOf(error)))
+            .finally(() => this.lockConditionChanges(false));
+    }
+
+    lockConditionChanges(locked) {
+        this.conditionChangePending = locked;
+        if (this.hasConditionSaveBtnTarget) {
+            this.conditionSaveBtnTarget.disabled = locked;
+        }
     }
 
     /**
@@ -245,7 +257,9 @@ export default class extends Controller {
     }
 
     deleteCondition(conditionIndex) {
-        if (!this.hasDeleteConditionUrlValue) {
+        // Conditions are deleted by position: a second request sent before the list is
+        // redrawn would delete the condition that moved into that position.
+        if (!this.hasDeleteConditionUrlValue || this.conditionChangePending) {
             return;
         }
 
@@ -254,6 +268,7 @@ export default class extends Controller {
         }
 
         const url = this.deleteConditionUrlValue.replace('888888', String(conditionIndex));
+        this.lockConditionChanges(true);
         fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
@@ -262,7 +277,8 @@ export default class extends Controller {
         })
             .then((response) => (response.ok ? response.text() : this.refuse(response)))
             .then(() => this.refreshSummaries())
-            .catch((error) => this.showConditionAlert(this.sentenceOf(error)));
+            .catch((error) => this.showConditionAlert(this.sentenceOf(error)))
+            .finally(() => this.lockConditionChanges(false));
     }
 
     editCondition(serviceId, index) {
@@ -286,7 +302,8 @@ export default class extends Controller {
             return;
         }
 
-        fetch(this.summariesUrlValue, { credentials: 'same-origin' })
+        // Returned so that a save or a deletion stays locked until the list is redrawn.
+        return fetch(this.summariesUrlValue, { credentials: 'same-origin' })
             .then((response) => (response.ok ? response.text() : this.refuse(response)))
             .then((html) => {
                 if (this.hasConditionsListTarget) {

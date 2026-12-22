@@ -21,9 +21,12 @@
 
     {% set extra_tabs = hook_block('content.tab', { content: content.id, id: content.id }) %}
 
-    <div class="container-fluid" data-testid="content-edit-page">
+    <div class="container-fluid" data-testid="content-edit-page"
+         data-controller="bo-unsaved-changes"
+         data-bo-unsaved-changes-modal-value="#content-unsaved-changes-modal"
+         data-bo-unsaved-changes-warn-on-unload-value="true">
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-            <h1 class="h3 mb-0">{{ 'Content'|trans }} <small class="text-muted">#{{ content.id }}</small></h1>
+            <h1 class="h3 mb-0">{{ content.title|default('Content'|trans) }} <small class="text-muted">#{{ content.id }}</small></h1>
             <div class="d-flex flex-wrap gap-2">
                 {% include '@BackOfficeDefaultTwig/fragments/publication-preview.html.twig' with {
                     type: 'content',
@@ -31,7 +34,7 @@
                     preview_url: preview_url|default(null),
                     title: 'Preview content page'|trans,
                 } only %}
-                <a href="{{ path('admin.folders.default', { folder_id: content.defaultFolderId|default(0) }) }}" class="btn btn-outline-secondary">
+                <a href="{{ path('admin.folders.default', { folder_id: content.defaultFolderId|default(0) }) }}" class="btn btn-outline-secondary" data-bo-unsaved-changes-target="link">
                     <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'Back'|trans }}
                 </a>
             </div>
@@ -87,10 +90,11 @@
                 <div class="card">
                     <div class="card-body">
                         {% form_theme form with bo_form_themes only %}
-                        {{ form_start(form, { action: path('admin.content.save'), method: 'post', attr: { 'data-testid': 'content-edit-form' } }) }}
+                        {{ form_start(form, { action: path('admin.content.save'), method: 'post', attr: { 'data-testid': 'content-edit-form', 'data-bo-unsaved-changes-target': 'form' } }) }}
                             <input type="hidden" name="content_id" value="{{ content.id }}">
                             {% set edit_toolbar = {
                                 closeUrl: path('admin.folders.default', { folder_id: content.defaultFolderId|default(0) }),
+                                closeAttributes: { 'data-bo-unsaved-changes-target': 'link' },
                                 closeFirst: false,
                                 closeIcon: 'bi-x-lg',
                                 saveIcon: 'bi-check-lg',
@@ -181,7 +185,7 @@
                 <div class="card">
                     <div class="card-body">
                         {% form_theme seo_form with bo_form_themes only %}
-                        {{ form_start(seo_form, { action: path('admin.content.seo.save'), method: 'post', attr: { 'data-testid': 'content-seo-form' } }) }}
+                        {{ form_start(seo_form, { action: path('admin.content.seo.save'), method: 'post', attr: { 'data-testid': 'content-seo-form', 'data-bo-unsaved-changes-target': 'form' } }) }}
                             <div class="mb-3">
                                 {{ form_label(seo_form.url) }}
                                 {{ form_widget(seo_form.url, { attr: { class: 'form-control' } }) }}
@@ -265,6 +269,12 @@
                 {{ hook_cards('content.tab-content', { content: content.id, content_id: content.id, location: 'content-edit', view: 'content' }) }}
             </div>
         </div>
+
+        {% include '@BackOfficeDefaultTwig/_unsaved_changes_modal.html.twig' with {
+            entity: 'content',
+            one_form_message: 'This page has changes you have not saved yet. Leaving now discards them.'|trans,
+            several_forms_message: 'This page has changes in several tabs. Save each tab first, or leave without saving them.'|trans,
+        } only %}
     </div>
 
     {{ safe_hook('content-edit.bottom', { content_id: content.id }) }}

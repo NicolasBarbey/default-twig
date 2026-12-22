@@ -17,6 +17,7 @@ namespace BackOfficeDefaultTwigBundle\Controller\Catalog;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminFormAction;
 use BackOfficeDefaultTwigBundle\Service\Admin\AdminLogger;
+use BackOfficeDefaultTwigBundle\Service\Admin\SaveConfirmation;
 use BackOfficeDefaultTwigBundle\Service\Bundle\BundleCore;
 use BackOfficeDefaultTwigBundle\Service\File\ProductVideoPresenter;
 use BackOfficeDefaultTwigBundle\Service\I18n\EditLocaleResolver;
@@ -139,6 +140,7 @@ final class ProductAdvancedController
         private readonly AdminLogger $adminLogger,
         private readonly EditLocaleResolver $editLocale,
         private readonly LoggerInterface $logger,
+        private readonly SaveConfirmation $saveConfirmation,
     ) {
     }
 
@@ -650,7 +652,9 @@ final class ProductAdvancedController
 
         $product = ProductQuery::create()->findPk($productId);
         if ($product !== null) {
+            $waitingMessages = $this->saveConfirmation->waitingMessages();
             $this->dispatchFeatureUpdates($product, $request, $events, $this->editLocale->resolveFromRequest($request)->getLocale() ?? $request->getLocale());
+            $this->saveConfirmation->confirm($waitingMessages);
         }
 
         return new RedirectResponse($this->urls->generate(self::EDIT_ROUTE, [
@@ -824,6 +828,8 @@ final class ProductAdvancedController
             return new RedirectResponse($this->urls->generate(self::EDIT_ROUTE, ['product_id' => $productId, 'current_tab' => 'pse']));
         }
 
+        $waitingMessages = $this->saveConfirmation->waitingMessages();
+
         // The grid saves in the currency it displays, and sends it in a hidden field.
         $currency = (int) $form->get('currency', 0);
         if ($currency <= 0) {
@@ -954,6 +960,7 @@ final class ProductAdvancedController
         $this->noticeUnpricedCombinations($request, $unpriced);
         $this->noticePricesBelowCost($request, $saved, $currency === $this->defaultCurrencyId());
         $this->noticeInvalidStockSettings($request, $invalidStockSettings);
+        $this->saveConfirmation->confirm($waitingMessages);
 
         // Saving the product sheet leaves a line in the administration log; so does saving its grid.
         if ([] !== $saved) {

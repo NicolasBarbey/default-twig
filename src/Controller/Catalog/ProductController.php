@@ -794,10 +794,13 @@ final class ProductController
         match ($filters->sort) {
             'id' => $query->orderById($direction),
             'ref' => $query->orderByRef($direction),
-            'title' => $query->useProductI18nQuery('order_i18n')
-                ->filterByLocale($locale)
-                ->orderByTitle($direction)
-                ->endUse(),
+            // The locale goes in the join, not in the WHERE clause: a row with no title
+            // in that locale stays in the list, sorted with the untitled ones.
+            'title' => $query
+                ->leftJoinProductI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.Title', $direction)
+                ->orderById(Criteria::ASC),
             'price' => $query->addAsColumn(
                 'sort_price',
                 '(SELECT pp.price FROM product_price pp

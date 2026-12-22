@@ -71,8 +71,20 @@ final class CustomerTitleController
         $query = CustomerTitleQuery::create();
         match ($sort->field) {
             'id' => $query->orderById($criteria),
-            'short' => $query->useCustomerTitleI18nQuery(null, Criteria::LEFT_JOIN)->filterByLocale($locale)->orderByShort($criteria)->endUse(),
-            'long' => $query->useCustomerTitleI18nQuery(null, Criteria::LEFT_JOIN)->filterByLocale($locale)->orderByLong($criteria)->endUse(),
+            // The locale goes in the join, not in the WHERE clause: a row with no title
+            // in that locale stays in the list, sorted with the untitled ones.
+            'short' => $query
+                ->leftJoinCustomerTitleI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.Short', $criteria)
+                ->orderById(Criteria::ASC),
+            // The locale goes in the join, not in the WHERE clause: a row with no title
+            // in that locale stays in the list, sorted with the untitled ones.
+            'long' => $query
+                ->leftJoinCustomerTitleI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.Long', $criteria)
+                ->orderById(Criteria::ASC),
             default => $query->orderByPosition($criteria),
         };
         $titles = $query->find();

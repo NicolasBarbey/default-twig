@@ -1646,4 +1646,11 @@ return [
     'Export name' => 'Экспорт',
     'Import: %name%' => 'Импорт: %name%',
     'Import name' => 'Импорт',
+    'Your changes have been saved.' => 'Изменения сохранены.',
+    'The changes you have not saved in these tabs will be lost:' => 'Несохранённые изменения на этих вкладках будут потеряны:',
+    'Discard these changes' => 'Отменить эти изменения',
+    'This page has changes you have not saved yet. Leaving now discards them.' => 'На этой странице есть несохранённые изменения. Если уйти сейчас, они будут потеряны.',
+    'This page has changes in several tabs. Save each tab first, or leave without saving them.' => 'На этой странице есть изменения в нескольких вкладках. Сначала сохраните каждую вкладку или уйдите без сохранения.',
+    'Start from the export:' => 'Начать с экспорта:',
+    'Import this file back:' => 'Повторно импортировать этот файл:',
 ];

@@ -90,16 +90,18 @@ final readonly class SaleRepository
             'start_date' => $query->orderByStartDate($criteria),
             'end_date' => $query->orderByEndDate($criteria),
             'active' => $query->orderByActive($criteria),
+            // The locale goes in the join, not in the WHERE clause: a row with no title
+            // in that locale stays in the list, sorted with the untitled ones.
             'title' => $query
-                ->useSaleI18nQuery(null, Criteria::LEFT_JOIN)
-                    ->filterByLocale($locale)
-                    ->orderByTitle($criteria)
-                ->endUse(),
+                ->leftJoinSaleI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.Title', $criteria)
+                ->orderById(Criteria::ASC),
             'label' => $query
-                ->useSaleI18nQuery(null, Criteria::LEFT_JOIN)
-                    ->filterByLocale($locale)
-                    ->orderBySaleLabel($criteria)
-                ->endUse(),
+                ->leftJoinSaleI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.SaleLabel', $criteria)
+                ->orderById(Criteria::ASC),
             default => $query->orderByStartDate($criteria),
         };
 

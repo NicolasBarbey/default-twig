@@ -51,11 +51,13 @@ final readonly class BrandRepository
             'id' => $query->orderById($criteria),
             'visible' => $query->orderByVisible($criteria),
             'position' => $query->orderByPosition($criteria),
+            // The locale goes in the join, not in the WHERE clause: a row with no title
+            // in that locale stays in the list, sorted with the untitled ones.
             'title' => $query
-                ->useBrandI18nQuery(null, Criteria::LEFT_JOIN)
-                    ->filterByLocale($locale)
-                    ->orderByTitle($criteria)
-                ->endUse(),
+                ->leftJoinBrandI18n('SortI18n')
+                ->addJoinCondition('SortI18n', 'SortI18n.Locale = ?', $locale)
+                ->orderBy('SortI18n.Title', $criteria)
+                ->orderById(Criteria::ASC),
             default => $query->orderByPosition($criteria),
         };
 
