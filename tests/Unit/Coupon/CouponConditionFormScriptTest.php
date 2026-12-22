@@ -32,6 +32,17 @@ final class CouponConditionFormScriptTest extends TestCase
         self::assertMatchesRegularExpression('/selectedOptions\)\.forEach\(\(option\) => formData\.append\(input\.name, option\.value\)\)/', $method, 'Each selected option is appended under the name of the select.');
     }
 
+    public function testOnlyTheTickedRadioButtonOfAGroupIsPosted(): void
+    {
+        $method = $this->saveConditionMethod();
+
+        self::assertMatchesRegularExpression(
+            "/\\(input\\.type === 'checkbox' \\|\\| input\\.type === 'radio'\\) && !input\\.checked\\)/",
+            $method,
+            'A radio button that is not ticked is left out, or the last button of the group overwrites the ticked one on the server.',
+        );
+    }
+
     private function saveConditionMethod(): string
     {
         $script = (string) file_get_contents(\dirname(__DIR__, 3).'/assets/controllers/bo-coupon-form_controller.js');
