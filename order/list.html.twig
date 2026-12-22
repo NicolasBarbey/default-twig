@@ -442,6 +442,7 @@
                 sortDirectionParam: 'direction',
                 sortKeepParams: query_params,
                 rowIdentifierKey: 'ref',
+                rowHookArgs: { order_id: 'id', order_ref: 'ref' },
             }) }}
 
             {{ component('BoPagination', {
@@ -486,7 +487,9 @@
         </div>
     </div>
 
-    {{ safe_hook('orders.bottom') }}
+    {#- The filters of the search in progress, as the query string carries them (status_ids, created_from,
+        search, period...): a module that draws a block under the list reads them here instead of the request. -#}
+    {{ safe_hook('orders.bottom', { filters: query_params, page: current_page, pages: pages }) }}
 {% endblock %}
 
 {% block scripts_extra %}
